@@ -9,7 +9,7 @@
  * และการรองรับลิงก์ลึก (?station=…) ตอนออฟไลน์ — เวอร์ชันนี้กู้กลับมาแล้ว
  * ==========================================================================*/
 
-const CACHE = "fhs-v10";
+const CACHE = "fhs-v11";
 
 const CORE = [
   // หน้าเว็บทั้งหมด
@@ -31,8 +31,12 @@ const CORE = [
   "icon-192.png",
   "icon-512.png",
   "icon-maskable-512.png",
+  "favicon-32.png",
+  "apple-touch-icon.png",
+  "bevchain-logo.png",
   // ไลบรารีภายนอก (เวอร์ชันตายตัว → cache ได้ปลอดภัย)
   "https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
   "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js",

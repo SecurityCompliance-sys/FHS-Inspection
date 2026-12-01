@@ -242,7 +242,7 @@ export function toast(msg, isError = false, ms = 4200) {
       "transition:opacity .3s,top .3s;text-align:center;pointer-events:none;opacity:0";
     document.body.appendChild(toastEl);
   }
-  toastEl.style.background = isError ? "#D62828" : "#0E8A5F";
+  toastEl.style.background = isError ? "#E0383E" : "#142235";
   toastEl.textContent = msg;
   toastEl.style.opacity = "1";
   clearTimeout(toastTimer);

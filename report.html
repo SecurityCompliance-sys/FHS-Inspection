@@ -8,10 +8,10 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#15234A">
+<meta name="theme-color" content="#EEF2F7">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,6 +52,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--navy);margin:0 0 
 .report{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
 .r-head{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:22px 24px;position:relative;overflow:hidden}
 .r-head::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(202,220,252,.08)}
+.r-head .r-logo{float:right;height:52px;width:auto;margin:0 0 8px 18px;position:relative;z-index:1;background:#fff;border-radius:12px;padding:6px 10px}
 .r-head .et{font-family:"Bai Jamjuree";font-weight:700;font-size:23px}
 .r-head .ep{color:var(--ice);font-size:13px;margin-top:4px}
 .r-head .badge-site{display:inline-block;margin-top:10px;background:rgba(255,255,255,.14);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
@@ -120,6 +121,136 @@ td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:middle}
   .report{box-shadow:none;border:none;border-radius:0}
   .sec{page-break-inside:avoid}
 }
+
+/* BevChain logo */
+.bclogo{height:30px;width:auto;flex:none;display:block}
+.lsep{display:block;width:1px;align-self:stretch;margin:3px 2px;background:var(--line,#E4EAF1);flex:none}
+.gate-logo{text-align:center;margin-bottom:18px}.gate-logo img{height:62px;width:auto}
+@media (max-width:900px){.bclogo{height:24px}.lsep{margin:2px 0}}
+
+/* ===== v2 theme · soft sky (screen only — print keeps its own styles) ===== */
+@media screen{
+:root{
+  --bg:#EEF2F7;--surface:#FFFFFF;--surface-2:#F3F6FA;--line:#E4EAF1;
+  --ink:#142235;--ink-2:#3A4A5E;--navy:#142235;--navy-2:#1F86C9;--muted:#7B8899;--ice:#7B8899;
+  --sky:#3BA7E3;--sky-deep:#1F86C9;--sky-soft:#E4F3FC;
+  --grad:linear-gradient(140deg,#7CCBF4 0%,#45AEE8 46%,#2F97DA 100%);
+  --red:#E0383E;--red-deep:#B4232A;--amber:#D9730D;--green:#0E8A5F;
+  --shadow:0 10px 30px rgba(43,111,176,.10),0 2px 6px rgba(43,111,176,.05);
+  --sh-sky:0 14px 30px rgba(47,151,218,.30);
+}
+body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
+  background-image:radial-gradient(1100px 600px at 110% -10%,#FFFFFF 0%,rgba(255,255,255,0) 60%),radial-gradient(900px 500px at -15% 110%,#FFFFFF 0%,rgba(255,255,255,0) 55%);background-attachment:fixed}
+.btn,.tab,.logo b,.page-head h2,.panel-h h3,.modal-h h3,#gate h1,.stat .val,.kpi .v,.sec h3,.r-head .et,.inv-head .t,.alert-grp .gh,
+.mono{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.02em}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.hazard{display:none}
+
+/* header */
+.topbar{background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);
+  border-bottom:1px solid #fff;box-shadow:0 6px 24px rgba(43,111,176,.08);padding:12px 22px}
+.topbar .right{color:var(--muted)}
+.topbar .right a{color:var(--ink)}
+.logo b{font-weight:600}
+.logo span{color:var(--muted);letter-spacing:0;font-size:11.5px}
+.topbar .logo svg>rect:first-child{fill:var(--sky-deep)}
+.lsep{background:var(--line)}
+
+/* buttons & inputs */
+.btn{border-radius:999px;font-weight:600;padding:11px 20px}
+.btn-sm{border-radius:999px;padding:8px 15px}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:var(--sh-sky)}
+.btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 8px 20px rgba(14,138,95,.22)}
+.btn-red{background:var(--red);color:#fff}
+.btn-amber{background:var(--amber);color:#fff}
+input,textarea,select{border:1px solid var(--line);border-radius:14px}
+input:focus,textarea:focus,select:focus{border-color:var(--sky);box-shadow:0 0 0 4px rgba(59,167,227,.2)}
+label{color:var(--ink-2)}
+.filters input,.filters select{border-radius:999px;padding:9px 16px;background:#fff}
+
+/* tabs → chips */
+.tabs{background:transparent;border:none;box-shadow:none;padding:4px 2px 8px;gap:9px}
+.tab{flex:0 0 auto;padding:9px 18px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink-2);font-weight:500}
+.tab.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:var(--sh-sky)}
+.tab .dot{top:-7px;right:-5px;border:2px solid #fff}
+.tab.on .dot{background:var(--red)}
+
+/* cards */
+.panel,.card,.report,.toolbar,.qr-card,.stat{border:1px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:var(--shadow)}
+.panel-h{background:transparent;border-bottom:1px solid var(--line);padding:16px 18px}
+.panel-h h3{font-weight:600}
+.stat{padding:18px 20px}
+.stat .bar{display:none}
+.stat .lab{font-weight:500}
+.stat .val{font-weight:600}
+.stat.s-navy{background:var(--grad);color:#fff;box-shadow:var(--sh-sky)}
+.stat.s-navy .lab,.stat.s-navy .sub{color:rgba(255,255,255,.88)}
+.stat.s-navy .val{color:#fff}
+.bar-row .nm{font-weight:600}
+.bar-row .track{border-radius:999px}
+.bar-row .fill{border-radius:999px}
+.row .av{border-radius:50%}
+.badge{padding:3px 10px;border-radius:999px;font-weight:500;font-size:11.5px}
+.badge.green{background:#E3F5EE}
+.badge.red{background:#FDECEC}
+.badge.amber{background:#FDF1E4;color:#C2610C}
+.badge.navy{background:var(--sky-soft);color:var(--sky-deep)}
+.badge.gray{background:var(--surface-2)}
+th{background:transparent;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line)}
+td{border-bottom:1px solid #EEF2F7}
+tr:hover td{background:#F5FAFE}
+.alert{border-radius:14px;border:none}
+.alert.info{background:var(--sky-soft);color:var(--sky-deep)}
+.alert-grp .gh{font-weight:600}
+.alert-grp .gh .ct{border-radius:999px}
+
+/* modal */
+.modal{background:rgba(20,34,53,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal-box{border-radius:26px;box-shadow:0 30px 80px rgba(20,60,110,.25)}
+.modal-h h3{font-weight:600}
+.modal-h .x{border-radius:50%;width:36px;height:36px}
+.inv-head{background:var(--grad);border-radius:20px;box-shadow:var(--sh-sky)}
+.inv-head .s{color:rgba(255,255,255,.9)}
+.win{background:#FDF5EC;border:1px solid #F6DDC2;border-radius:18px}
+.cam-pill{background:var(--sky-soft);color:var(--sky-deep);border-radius:999px}
+.life button{border-radius:999px;border:1px solid var(--line);font-weight:500}
+.photos img,.thumb,.cmp-col img{border-radius:14px;border-color:transparent}
+.cmp-col .no{border-radius:14px}
+
+/* login gate */
+#gate{background:var(--bg);background-image:radial-gradient(900px 500px at 110% -10%,#FFFFFF 0%,rgba(255,255,255,0) 60%),radial-gradient(700px 420px at -20% 110%,#FFFFFF 0%,rgba(255,255,255,0) 55%)}
+#gate .box{border-radius:28px;border:1px solid #fff;padding:34px 30px}
+#gate h1{font-weight:600}
+
+/* admin */
+.page-head h2{font-weight:600}
+.icbtn{border-radius:50%;border:1px solid var(--line)}
+.icbtn:hover{border-color:var(--sky);color:var(--sky-deep)}
+.eq-edit{border-radius:16px}
+.qr-card .qbox{border-radius:14px}
+
+/* report */
+.r-head{background:var(--grad)}
+.r-head::after{background:rgba(255,255,255,.12)}
+.r-head .ep{color:rgba(255,255,255,.92)}
+.r-head .badge-site{background:rgba(255,255,255,.22)}
+.r-head .r-logo{background:#fff;border-radius:14px;padding:7px 12px;height:54px}
+.sec h3{font-weight:600}
+.kpi{border:none;border-radius:18px;background:var(--surface-2)}
+.kpi .v{font-weight:600}
+.kpi.navy{background:var(--grad);box-shadow:var(--sh-sky)}
+.kpi.navy .v,.kpi.navy .l{color:#fff}
+.kpi.navy .d{color:rgba(255,255,255,.9)}
+.cmp{border-radius:18px}
+.cmp-col .cl{text-transform:none;letter-spacing:0}
+/* tap targets (ทดสอบ 320–430px) + ตารางรายงานเลื่อนในกรอบบนมือถือ */
+.topbar .right a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
+.topbar .right a:hover{background:rgba(20,34,53,.05)}
+.topbar #langBtn{border:1px solid var(--line)!important;color:var(--ink)!important;min-height:36px}
+#histScope a{display:inline-block;padding:10px 4px;margin:-10px 0}
+.report .sec{overflow-x:auto}
+}
 </style>
 </head>
 <body class="fhs-has-liquid-nav">
@@ -134,7 +265,7 @@ td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:middle}
 
 <div id="gate">
   <div class="box">
-    <div style="text-align:center;margin-bottom:16px"><svg width="48" height="48" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false"><path d="M32 6l22 8v16c0 14-9 23-22 28C19 53 10 44 10 30V14l22-8z" fill="#1E2761"/><path d="M22 24h20M22 31h20M22 38h13" stroke="#CADCFC" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+    <div class="gate-logo"><img src="bevchain-logo.png" alt="BevChain Logistics"></div>
     <h1 data-i18n="gate_h">รายงานประจำสัปดาห์</h1><p>Security &amp; Compliance · FHS</p>
     <div id="gateAlert" role="alert" aria-live="assertive"></div>
     <div style="margin-bottom:14px"><label for="gId" data-i18n="f_empid">รหัสพนักงาน</label><input type="text" id="gId" class="mono" style="text-transform:uppercase;width:100%" placeholder="EMP-1001" autocomplete="username"></div>
@@ -144,7 +275,7 @@ td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:middle}
 </div>
 
 <div class="topbar">
-  <div class="logo"><svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#1E2761"/><path d="M10 9h12M10 14h12M10 19h8" stroke="#CADCFC" stroke-width="2" stroke-linecap="round"/><circle cx="23" cy="22" r="4" fill="#D62828"/></svg>
+  <div class="logo"><img class="bclogo" src="bevchain-logo.png" alt="BevChain Logistics"><i class="lsep" aria-hidden="true"></i><svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#1E2761"/><path d="M10 9h12M10 14h12M10 19h8" stroke="#CADCFC" stroke-width="2" stroke-linecap="round"/><circle cx="23" cy="22" r="4" fill="#D62828"/></svg>
     <div><b>Weekly Report</b><span>SECURITY &amp; COMPLIANCE</span></div></div>
   <nav class="fhs-liquid-nav" aria-label="App navigation">
     <a class="fhs-liquid-nav__link" href="index.html">
@@ -291,6 +422,7 @@ function renderReport(){
   const periodTxt=`${fmtDL(R.cur.start)} – ${fmtDL(new Date(R.cur.end-1))}`;
 
   let html=`<div class="r-head">
+    <img class="r-logo" src="bevchain-logo.png" alt="BevChain Logistics">
     <div class="et">${TL('Fire Hose Station Inspection Report','รายงานตรวจสอบสถานีหัวดับเพลิง')}</div>
     <div class="ep">Security &amp; Compliance · ${TL('week','ประจำสัปดาห์')} ${periodTxt}</div>
     <div class="badge-site">${TL('All sites','ทุกไซต์')} · ${STATIONS.length} ${TL('stations','สถานี')}</div>
@@ -359,6 +491,7 @@ function renderReport(){
 }
 
 /* ====== build email HTML per site (E4) ====== */
+const LOGO_URL = new URL('bevchain-logo.png', location.href).href;   // อีเมลต้องใช้ URL เต็ม
 function buildEmailHtml(off, site){
   const R=compute(off);
   const ci=INSPECTIONS.filter(i=>inRange(i,R.cur)&&(!site||i.site===site));
@@ -370,6 +503,7 @@ function buildEmailHtml(off, site){
   const c='#15234A',red='#D62828',amber='#E65100',green='#0E8A5F',mut='#64708A';
   let h=`<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;border:1px solid #ddd;border-radius:10px;overflow:hidden">
     <div style="height:6px;background:repeating-linear-gradient(135deg,${amber} 0 12px,${c} 12px 24px)"></div>
+    <div style="background:#fff;padding:14px 22px;border-bottom:1px solid #eee"><img src="${LOGO_URL}" alt="BevChain Logistics" width="93" height="40" style="display:block;height:40px;width:auto;border:0"></div>
     <div style="background:${c};color:#fff;padding:20px 22px">
       <div style="font-size:20px;font-weight:700">รายงานตรวจสอบสถานีหัวดับเพลิง</div>
       <div style="color:#CADCFC;font-size:13px;margin-top:4px">BevChain · Security &amp; Compliance · ${site||'ทุกไซต์'} · ${periodTxt}</div></div>
