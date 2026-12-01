@@ -34,8 +34,8 @@ the page. When adding a page, make sure it is picked up by both scripts (they gl
 
 CI (`.github/workflows/ci.yml`) runs both on every push and PR. Keep it green.
 
-**Service-worker cache:** `sw.js` keeps a versioned cache (`const CACHE = "fhs-v8"`). After editing
-any file listed in its `CORE` array you **must bump the version** (`fhs-v8` → `fhs-v9`) or returning
+**Service-worker cache:** `sw.js` keeps a versioned cache (`const CACHE = "fhs-v11"`). After editing
+any file listed in its `CORE` array you **must bump the version** (`fhs-v11` → `fhs-v12`) or returning
 clients keep the stale copy. Navigations are network-first with a cache fallback, so an online user
 always gets fresh HTML; the cache matters for offline and for the CDN/library URLs.
 
@@ -79,9 +79,32 @@ account was deactivated or demoted — don't reintroduce a bare `JSON.parse(sess
 
 Pages link to each other through the `.fhs-liquid-nav` app switcher: in the header on desktop and
 as a floating bottom bar on narrow screens. The inspector handbook link lives in the footer of
-`index.html` (the Inspection page), not in the app switcher. Pages share an identical CSS design
-system (the `:root` custom properties — navy/red/amber palette, hazard stripes; Bai Jamjuree / IBM
-Plex Sans Thai / IBM Plex Mono fonts). Keep that block in sync when restyling.
+`index.html` (the Inspection page), not in the app switcher.
+
+**Design system (v2, Dec 2026)** — light, sky-blue, rounded. Tokens: bg `#EEF2F7`, ink `#142235`,
+ink-2 `#3A4A5E`, muted `#7B8899`, sky `#3BA7E3`, sky-deep `#1F86C9`, sky-soft `#E4F3FC`, hero/primary
+gradient `linear-gradient(140deg,#7CCBF4,#45AEE8,#2F97DA)`, red `#E0383E`, amber `#D9730D`, green
+`#0E8A5F`. Radii 24 / 20 / 14 px, pill buttons, 44px+ tap targets. Font: **IBM Plex Sans Thai** only
+(always with a `system-ui, sans-serif` fallback). `index.html` holds the full v2 CSS; the back-office
+pages (`dashboard`, `admin`, `report`) layer a screen-only theme block over their original CSS, so
+print/PDF output keeps its own styling. Keep the tokens in sync when restyling.
+
+**Brand assets:** `bevchain-logo.png` (black on transparent, 600×258) is used in headers, the login
+gate, print sheets, QR labels and the report email (on a white band — never on a dark background).
+App icons (`icon-192/512`, `icon-maskable-512`, `apple-touch-icon`, `favicon-32`, `favicon.svg`) are
+the BevChain bottle mark on a white tile. All are in the SW `CORE` list.
+
+**Performance rules** (measured on a throttled low-end phone; don't regress them):
+- `html5-qrcode` is loaded lazily (`loadQrLib()`), prefetched ~2.5 s after the home screen renders.
+- Photos larger than ~500 KB are downscaled with `createImageBitmap` before watermarking/upload.
+- Inspector history queries `inspections` with `where(inspectorId) + orderBy(createdAt desc) +
+  limit(150)`. This needs a **Firestore composite index** (`inspectorId` ASC, `createdAt` DESC); the
+  code falls back to the unbounded query if the index is missing, so a missing index is slow, not broken.
+- After submit, `patchAfterSubmit()` updates local state and refreshes in the background — don't
+  re-fetch everything synchronously.
+- `RULES.historyDays` is 42 to keep the dashboard inside the free Firestore read quota.
+- Admin QR codes are generated lazily in ~12 ms chunks per animation frame and pause when the tab is
+  hidden — don't build hundreds of QR codes synchronously.
 
 Accessibility conventions already in place — keep them when adding markup: a skip link targeting
 `#mainContent`, `.sr-only` labels, `:focus-visible` outlines, `@media (prefers-reduced-motion)`,

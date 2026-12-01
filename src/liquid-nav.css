@@ -1,5 +1,5 @@
 /*
- * FHS responsive liquid-glass app navigation.
+ * FHS responsive liquid-glass app navigation — v2 light/sky theme (Dec 2026).
  * Visual treatment is adapted from CodeFronts' MIT-licensed “iOS 26 Floating Tab Bar”:
  * https://codefronts.com/navigation/css-liquid-glass-navbars/ios-26-floating-tab-bar/
  * The FHS implementation keeps the desktop app switcher in the header and floats it
@@ -20,10 +20,10 @@
   min-width: 0;
   margin-left: 8px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, .16);
+  border: 1px solid #fff;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  background: #E7EDF4;
+  box-shadow: none;
   isolation: isolate;
   -webkit-overflow-scrolling: touch;
 }
@@ -39,10 +39,10 @@
   overflow: hidden;
   padding: 0 12px;
   border-radius: 999px;
-  color: var(--ice, #CADCFC);
-  font-family: "Bai Jamjuree", sans-serif;
+  color: #3A4A5E;
+  font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
@@ -73,19 +73,19 @@
 }
 
 .fhs-liquid-nav__link:hover {
-  background: rgba(255, 255, 255, .14);
-  color: #fff;
+  background: rgba(255, 255, 255, .7);
+  color: #142235;
 }
 
 .fhs-liquid-nav__link[aria-current="page"] {
   background: #fff;
-  color: #15234A;
-  box-shadow: 0 5px 16px -7px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .9);
+  color: #1F86C9;
+  box-shadow: 0 4px 12px rgba(43, 111, 176, .14);
 }
 
 .fhs-liquid-nav__link[aria-current="page"]:hover {
   background: #fff;
-  color: #15234A;
+  color: #1F86C9;
 }
 
 .fhs-liquid-nav__link:active {
@@ -93,7 +93,7 @@
 }
 
 .fhs-liquid-nav__link:focus-visible {
-  outline: 3px solid #F4C95D;
+  outline: 3px solid #3BA7E3;
   outline-offset: 2px;
 }
 
@@ -156,9 +156,9 @@
     margin: 0;
     padding: 6px;
     transform: translateX(-50%);
-    border-color: rgba(255, 255, 255, .28);
-    background: rgba(21, 35, 74, .88);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 15px 34px -16px rgba(15, 26, 46, .7);
+    border-color: #fff;
+    background: rgba(255, 255, 255, .88);
+    box-shadow: 0 12px 34px rgba(43, 111, 176, .2);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%);
     transition: width .45s cubic-bezier(.34, 1.4, .5, 1), padding .45s cubic-bezier(.34, 1.4, .5, 1), gap .45s;
@@ -266,5 +266,33 @@ body.fhs-has-liquid-nav .modal-box {
 
   .fhs-liquid-nav__link[aria-current="page"] {
     border: 2px solid Highlight;
+  }
+}
+
+/* Very narrow phones (≤420px): the BevChain logo already identifies the app, so drop the
+   secondary page glyph + divider and let the title truncate, keeping Logout on-screen. */
+@media (max-width: 420px) {
+  .topbar .logo > svg,
+  .topbar .logo > .lsep,
+  .topbar .logo span {
+    display: none;
+  }
+
+  .topbar .logo,
+  .topbar .logo > div {
+    min-width: 0;
+  }
+
+  .topbar .logo b,
+  .fhs-has-liquid-nav .topbar .logo b {
+    max-width: 30vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar .right #logout {
+    padding-left: 10px;
+    padding-right: 10px;
   }
 }

@@ -9,9 +9,9 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#15234A">
+<meta name="theme-color" content="#EEF2F7">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
@@ -194,6 +194,8 @@ tr:hover td{background:var(--surface-2);cursor:pointer}
   .print-area,.print-area *{visibility:visible}
   .print-area{display:block;position:absolute;top:0;left:0;width:100%;padding:30px;font-size:13px;color:#000}
   .ps-hz{height:10px;background:repeating-linear-gradient(135deg,#E65100 0 14px,#0F1A2E 14px 28px);margin-bottom:18px}
+  .ps-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  .ps-logo{height:50px;width:auto;flex:none}
   .ps-title{font-family:"Bai Jamjuree";font-weight:700;font-size:22px;color:#15234A}
   .ps-sub{color:#555;font-size:12px;margin-bottom:18px}
   .ps-kv{display:grid;grid-template-columns:160px 1fr;gap:9px 16px;margin-bottom:18px;font-size:13px}
@@ -203,6 +205,136 @@ tr:hover td{background:var(--surface-2);cursor:pointer}
   .ps-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:50px}
   .ps-sign .line{border-top:1px solid #000;padding-top:8px;text-align:center;font-size:12px}
 }
+
+/* BevChain logo */
+.bclogo{height:30px;width:auto;flex:none;display:block}
+.lsep{display:block;width:1px;align-self:stretch;margin:3px 2px;background:var(--line,#E4EAF1);flex:none}
+.gate-logo{text-align:center;margin-bottom:18px}.gate-logo img{height:62px;width:auto}
+@media (max-width:900px){.bclogo{height:24px}.lsep{margin:2px 0}}
+
+/* ===== v2 theme · soft sky (screen only — print keeps its own styles) ===== */
+@media screen{
+:root{
+  --bg:#EEF2F7;--surface:#FFFFFF;--surface-2:#F3F6FA;--line:#E4EAF1;
+  --ink:#142235;--ink-2:#3A4A5E;--navy:#142235;--navy-2:#1F86C9;--muted:#7B8899;--ice:#7B8899;
+  --sky:#3BA7E3;--sky-deep:#1F86C9;--sky-soft:#E4F3FC;
+  --grad:linear-gradient(140deg,#7CCBF4 0%,#45AEE8 46%,#2F97DA 100%);
+  --red:#E0383E;--red-deep:#B4232A;--amber:#D9730D;--green:#0E8A5F;
+  --shadow:0 10px 30px rgba(43,111,176,.10),0 2px 6px rgba(43,111,176,.05);
+  --sh-sky:0 14px 30px rgba(47,151,218,.30);
+}
+body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
+  background-image:radial-gradient(1100px 600px at 110% -10%,#FFFFFF 0%,rgba(255,255,255,0) 60%),radial-gradient(900px 500px at -15% 110%,#FFFFFF 0%,rgba(255,255,255,0) 55%);background-attachment:fixed}
+.btn,.tab,.logo b,.page-head h2,.panel-h h3,.modal-h h3,#gate h1,.stat .val,.kpi .v,.sec h3,.r-head .et,.inv-head .t,.alert-grp .gh,
+.mono{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.02em}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.hazard{display:none}
+
+/* header */
+.topbar{background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);
+  border-bottom:1px solid #fff;box-shadow:0 6px 24px rgba(43,111,176,.08);padding:12px 22px}
+.topbar .right{color:var(--muted)}
+.topbar .right a{color:var(--ink)}
+.logo b{font-weight:600}
+.logo span{color:var(--muted);letter-spacing:0;font-size:11.5px}
+.topbar .logo svg>rect:first-child{fill:var(--sky-deep)}
+.lsep{background:var(--line)}
+
+/* buttons & inputs */
+.btn{border-radius:999px;font-weight:600;padding:11px 20px}
+.btn-sm{border-radius:999px;padding:8px 15px}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:var(--sh-sky)}
+.btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 8px 20px rgba(14,138,95,.22)}
+.btn-red{background:var(--red);color:#fff}
+.btn-amber{background:var(--amber);color:#fff}
+input,textarea,select{border:1px solid var(--line);border-radius:14px}
+input:focus,textarea:focus,select:focus{border-color:var(--sky);box-shadow:0 0 0 4px rgba(59,167,227,.2)}
+label{color:var(--ink-2)}
+.filters input,.filters select{border-radius:999px;padding:9px 16px;background:#fff}
+
+/* tabs → chips */
+.tabs{background:transparent;border:none;box-shadow:none;padding:4px 2px 8px;gap:9px}
+.tab{flex:0 0 auto;padding:9px 18px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink-2);font-weight:500}
+.tab.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:var(--sh-sky)}
+.tab .dot{top:-7px;right:-5px;border:2px solid #fff}
+.tab.on .dot{background:var(--red)}
+
+/* cards */
+.panel,.card,.report,.toolbar,.qr-card,.stat{border:1px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:var(--shadow)}
+.panel-h{background:transparent;border-bottom:1px solid var(--line);padding:16px 18px}
+.panel-h h3{font-weight:600}
+.stat{padding:18px 20px}
+.stat .bar{display:none}
+.stat .lab{font-weight:500}
+.stat .val{font-weight:600}
+.stat.s-navy{background:var(--grad);color:#fff;box-shadow:var(--sh-sky)}
+.stat.s-navy .lab,.stat.s-navy .sub{color:rgba(255,255,255,.88)}
+.stat.s-navy .val{color:#fff}
+.bar-row .nm{font-weight:600}
+.bar-row .track{border-radius:999px}
+.bar-row .fill{border-radius:999px}
+.row .av{border-radius:50%}
+.badge{padding:3px 10px;border-radius:999px;font-weight:500;font-size:11.5px}
+.badge.green{background:#E3F5EE}
+.badge.red{background:#FDECEC}
+.badge.amber{background:#FDF1E4;color:#C2610C}
+.badge.navy{background:var(--sky-soft);color:var(--sky-deep)}
+.badge.gray{background:var(--surface-2)}
+th{background:transparent;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line)}
+td{border-bottom:1px solid #EEF2F7}
+tr:hover td{background:#F5FAFE}
+.alert{border-radius:14px;border:none}
+.alert.info{background:var(--sky-soft);color:var(--sky-deep)}
+.alert-grp .gh{font-weight:600}
+.alert-grp .gh .ct{border-radius:999px}
+
+/* modal */
+.modal{background:rgba(20,34,53,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal-box{border-radius:26px;box-shadow:0 30px 80px rgba(20,60,110,.25)}
+.modal-h h3{font-weight:600}
+.modal-h .x{border-radius:50%;width:36px;height:36px}
+.inv-head{background:var(--grad);border-radius:20px;box-shadow:var(--sh-sky)}
+.inv-head .s{color:rgba(255,255,255,.9)}
+.win{background:#FDF5EC;border:1px solid #F6DDC2;border-radius:18px}
+.cam-pill{background:var(--sky-soft);color:var(--sky-deep);border-radius:999px}
+.life button{border-radius:999px;border:1px solid var(--line);font-weight:500}
+.photos img,.thumb,.cmp-col img{border-radius:14px;border-color:transparent}
+.cmp-col .no{border-radius:14px}
+
+/* login gate */
+#gate{background:var(--bg);background-image:radial-gradient(900px 500px at 110% -10%,#FFFFFF 0%,rgba(255,255,255,0) 60%),radial-gradient(700px 420px at -20% 110%,#FFFFFF 0%,rgba(255,255,255,0) 55%)}
+#gate .box{border-radius:28px;border:1px solid #fff;padding:34px 30px}
+#gate h1{font-weight:600}
+
+/* admin */
+.page-head h2{font-weight:600}
+.icbtn{border-radius:50%;border:1px solid var(--line)}
+.icbtn:hover{border-color:var(--sky);color:var(--sky-deep)}
+.eq-edit{border-radius:16px}
+.qr-card .qbox{border-radius:14px}
+
+/* report */
+.r-head{background:var(--grad)}
+.r-head::after{background:rgba(255,255,255,.12)}
+.r-head .ep{color:rgba(255,255,255,.92)}
+.r-head .badge-site{background:rgba(255,255,255,.22)}
+.r-head .r-logo{background:#fff;border-radius:14px;padding:7px 12px;height:54px}
+.sec h3{font-weight:600}
+.kpi{border:none;border-radius:18px;background:var(--surface-2)}
+.kpi .v{font-weight:600}
+.kpi.navy{background:var(--grad);box-shadow:var(--sh-sky)}
+.kpi.navy .v,.kpi.navy .l{color:#fff}
+.kpi.navy .d{color:rgba(255,255,255,.9)}
+.cmp{border-radius:18px}
+.cmp-col .cl{text-transform:none;letter-spacing:0}
+/* tap targets (ทดสอบ 320–430px) + ตารางรายงานเลื่อนในกรอบบนมือถือ */
+.topbar .right a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
+.topbar .right a:hover{background:rgba(20,34,53,.05)}
+.topbar #langBtn{border:1px solid var(--line)!important;color:var(--ink)!important;min-height:36px}
+#histScope a{display:inline-block;padding:10px 4px;margin:-10px 0}
+.report .sec{overflow-x:auto}
+}
 </style>
 </head>
 <body class="fhs-has-liquid-nav">
@@ -210,7 +342,7 @@ tr:hover td{background:var(--surface-2);cursor:pointer}
 
 <div id="gate">
   <div class="box">
-    <div style="text-align:center;margin-bottom:16px"><svg width="48" height="48" viewBox="0 0 64 64" fill="none"><path d="M32 6l22 8v16c0 14-9 23-22 28C19 53 10 44 10 30V14l22-8z" fill="#1E2761"/><rect x="22" y="26" width="20" height="14" rx="2" fill="#CADCFC"/><circle cx="32" cy="33" r="3" fill="#1E2761"/></svg></div>
+    <div class="gate-logo"><img src="bevchain-logo.png" alt="BevChain Logistics"></div>
     <h1 data-i18n="gate_h">Command Center</h1>
     <p>Security &amp; Compliance · FHS</p>
     <div id="gateAlert" role="alert" aria-live="assertive"></div>
@@ -222,7 +354,7 @@ tr:hover td{background:var(--surface-2);cursor:pointer}
 
 <a class="skip-link" href="#mainContent" data-i18n="skip_to_content">ข้ามไปที่เนื้อหาหลัก</a>
 <div class="topbar">
-  <div class="logo"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1E2761"/><rect x="9" y="11" width="14" height="10" rx="2" fill="#D62828"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>
+  <div class="logo"><img class="bclogo" src="bevchain-logo.png" alt="BevChain Logistics"><i class="lsep" aria-hidden="true"></i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1E2761"/><rect x="9" y="11" width="14" height="10" rx="2" fill="#D62828"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>
     <div><b>FHS Command Center</b><span>SECURITY &amp; COMPLIANCE</span></div></div>
   <nav class="fhs-liquid-nav" aria-label="App navigation">
     <a class="fhs-liquid-nav__link" href="index.html">
@@ -693,8 +825,10 @@ function printInvestigation(c,cams,winStart,winEnd,durTxt){
   const seen=c.lastSeenAt?new Date(c.lastSeenAt):null, rep=tsDate(c.reportedMissingAt);
   $('printArea').innerHTML=`
     <div class="ps-hz"></div>
-    <div class="ps-title">ใบสอบสวนอุปกรณ์สูญหาย</div>
-    <div class="ps-sub">BevChain Thailand · Security &amp; Compliance · Fire Hose Station Investigation</div>
+    <div class="ps-head"><div>
+      <div class="ps-title">ใบสอบสวนอุปกรณ์สูญหาย</div>
+      <div class="ps-sub">BevChain Thailand · Security &amp; Compliance · Fire Hose Station Investigation</div>
+    </div><img class="ps-logo" src="bevchain-logo.png" alt="BevChain Logistics"></div>
     <div class="ps-kv">
       <div class="k">เลขที่เคส</div><div>${esc(c.id.slice(0,8).toUpperCase())}</div>
       <div class="k">สถานี</div><div>${esc(c.stationId)} — ${esc(c.stationName||'')}</div>

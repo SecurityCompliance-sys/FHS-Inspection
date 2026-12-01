@@ -11,292 +11,530 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#15234A">
+<meta name="theme-color" content="#EEF2F7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="FHS ตรวจสถานี">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- โหลด Firebase + โมดูลกลางคู่ขนานกับ HTML (เดิมเริ่มหลัง parse เสร็จ) -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+<link rel="modulepreload" href="./src/config.js">
+<link rel="modulepreload" href="./src/shared.js">
+<!-- html5-qrcode (108KB gzip) โหลดเมื่อเปิดหน้าสแกนเท่านั้น — ไม่บล็อกการเปิดแอป -->
 <style>
 :root{
-  --bg:#E9ECF2; --surface:#FFFFFF; --surface-2:#F4F6FA;
-  --ink:#0F1A2E; --navy:#15234A; --navy-2:#1E2761;
-  --red:#D62828; --red-deep:#9B1B1B; --amber:#E65100; --green:#0E8A5F;
-  --line:#D7DDE8; --muted:#64708A; --ice:#CADCFC;
-  --shadow:0 1px 2px rgba(15,26,46,.06),0 8px 24px rgba(15,26,46,.08);
+  --bg:#EEF2F7; --surface:#FFFFFF; --surface-2:#F3F6FA; --line:#E4EAF1;
+  --ink:#142235; --ink-2:#3A4A5E; --muted:#7B8899;
+  --sky:#3BA7E3; --sky-deep:#1F86C9; --sky-soft:#E4F3FC; --sky-ring:rgba(59,167,227,.22);
+  --grad:linear-gradient(140deg,#7CCBF4 0%,#45AEE8 46%,#2F97DA 100%);
+  --green:#0E8A5F; --green-soft:#E3F5EE; --red:#E0383E; --red-soft:#FDECEC; --amber:#D9730D; --amber-soft:#FDF1E4;
+  --sh:0 10px 30px rgba(43,111,176,.10),0 2px 6px rgba(43,111,176,.05);
+  --sh-sky:0 14px 30px rgba(47,151,218,.32);
+  --r-xl:24px; --r-lg:20px; --r-md:14px;
+  /* legacy names still used by inline styles in the script */
+  --navy:var(--ink); --navy-2:var(--sky-deep);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html,body{min-height:100%}
 body{
-  font-family:"IBM Plex Sans Thai",sans-serif;background:var(--bg);color:var(--ink);
-  line-height:1.5;font-size:15px;-webkit-font-smoothing:antialiased;
+  font-family:"IBM Plex Sans Thai",system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  background:var(--bg);
+  background-image:radial-gradient(900px 520px at 115% -8%,#FFFFFF 0%,rgba(255,255,255,0) 62%),radial-gradient(700px 420px at -25% 108%,#FFFFFF 0%,rgba(255,255,255,0) 58%);
+  background-attachment:fixed;
 }
-.mono{font-family:"IBM Plex Mono",monospace;letter-spacing:.02em}
-.hazard{height:6px;background:repeating-linear-gradient(135deg,var(--amber) 0 14px,var(--ink) 14px 28px)}
+.mono{font-variant-numeric:tabular-nums;letter-spacing:.02em;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ---- shell ---- */
-/* iPhone: viewport-fit=cover + status bar แบบ black-translucent ทำให้หน้าวาดลอดใต้ notch / แถบ home
-   หน้านี้ไม่ได้โหลด liquid-nav.css (ที่มี override safe-area) จึงต้องเว้นระยะเองที่ .topbar และ .footer */
-.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-.topbar{background:var(--navy);color:#fff;padding:14px 18px;padding-top:calc(14px + env(safe-area-inset-top, 0px));display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
-.logo{display:flex;align-items:center;gap:10px}
-.logo svg{width:30px;height:30px;flex:none}
-.logo b{font-family:"Bai Jamjuree";font-weight:700;font-size:15px;letter-spacing:.01em;line-height:1.1}
-.logo span{display:block;font-size:10.5px;color:var(--ice);font-weight:500;letter-spacing:.04em}
-.topbar .who{margin-left:auto;text-align:right;font-size:11px;color:var(--ice)}
-.topbar .who b{display:block;color:#fff;font-size:13px;font-weight:600}
-main{flex:1;padding:18px 16px 40px}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;padding:max(14px,env(safe-area-inset-top)) 20px 120px}
+.wrap.nonav{padding-bottom:40px}
+.screen{display:none}
+.screen.on{display:block;animation:rise .28s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-/* ---- screens ---- */
-.screen{display:none;animation:fade .3s ease}
-.screen.on{display:block}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+/* ---------- shared bits ---------- */
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--surface);border:1px solid rgba(255,255,255,.9);border-radius:var(--r-lg);box-shadow:var(--sh)}
 .card+.card{margin-top:14px}
-.card-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:var(--surface-2)}
-.card-h .ix{width:26px;height:26px;border-radius:7px;background:var(--navy);color:#fff;display:grid;place-items:center;font-family:"Bai Jamjuree";font-weight:700;font-size:13px;flex:none}
-.card-h h3{font-family:"Bai Jamjuree";font-weight:600;font-size:15px}
-.card-h .sub{font-size:11.5px;color:var(--muted);margin-left:auto}
 .card-b{padding:16px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}
+.sec-h h2{font-size:16px;font-weight:600}
+.sec-h a,.linkbtn{font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center;gap:2px;cursor:pointer;background:none;border:none;text-decoration:none}
+.round-btn{width:46px;height:46px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;box-shadow:var(--sh);position:relative;color:var(--ink)}
+.round-btn .badge-dot{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:600;font-size:17px;flex:none;box-shadow:0 0 0 3px #fff,var(--sh)}
+.logo-circle{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 0 0 1px var(--line),0 4px 10px rgba(43,111,176,.10)}
+.chips{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 17px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;font-weight:500;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,color .15s}
+.chip.on{background:var(--grad);border-color:transparent;color:#fff;box-shadow:var(--sh-sky)}
+.chip .n{font-size:11.5px;opacity:.8}
+.tag{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.tag.green{background:var(--green-soft);border-color:transparent;color:var(--green)}
+.tag.red{background:var(--red-soft);border-color:transparent;color:var(--red)}
+.tag.amber{background:var(--amber-soft);border-color:transparent;color:var(--amber)}
+.tag.sky{background:var(--sky-soft);border-color:transparent;color:var(--sky-deep)}
+.empty{text-align:center;color:var(--muted);font-size:13.5px;padding:26px 16px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:5px}
+.req{color:var(--red)}
 
-/* ---- login ---- */
-.hero{text-align:center;padding:30px 10px 16px}
-.hero .shield{width:64px;height:64px;margin:0 auto 14px}
-.hero h1{font-family:"Bai Jamjuree";font-weight:700;font-size:21px;color:var(--navy)}
-.hero p{color:var(--muted);font-size:13px;margin-top:4px}
-label{display:block;font-size:13px;font-weight:600;color:var(--navy);margin:0 0 6px}
+/* ---------- inputs & buttons ---------- */
+label{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 7px}
 .field{margin-bottom:14px}
 input[type=text],input[type=password],input[type=number],textarea,select{
-  width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:11px;font:inherit;font-size:15px;
-  background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s;
-}
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(30,39,97,.12)}
-textarea{resize:vertical;min-height:74px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border:none;border-radius:12px;
-  font:inherit;font-weight:600;font-size:15.5px;cursor:pointer;transition:transform .08s,filter .15s;font-family:"Bai Jamjuree"}
+  width:100%;height:50px;padding:0 16px;border:1px solid var(--line);border-radius:var(--r-md);font-size:15px;background:var(--surface);
+  transition:border-color .15s,box-shadow .15s}
+textarea{height:auto;min-height:90px;padding:13px 16px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--sky-ring)}
+.search{display:flex;align-items:center;gap:10px;height:52px;padding:0 6px 0 16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 12px rgba(43,111,176,.06)}
+.search .ic{color:var(--ink-2)}
+.search input{border:none;height:100%;padding:0;background:transparent;box-shadow:none!important;text-transform:uppercase;font-weight:500}
+.search input::placeholder{text-transform:none;font-weight:400;color:var(--muted)}
+.search .go{width:40px;height:40px;border-radius:12px;border:none;background:var(--sky-soft);color:var(--sky-deep);display:grid;place-items:center;cursor:pointer;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border:none;border-radius:999px;font-weight:600;font-size:15.5px;cursor:pointer;transition:transform .08s,filter .15s}
 .btn:active{transform:scale(.985)}
-.btn-primary{background:var(--navy);color:#fff}
-.btn-primary:hover{filter:brightness(1.12)}
-.btn-red{background:var(--red);color:#fff}
-.btn-ghost{background:var(--surface);color:var(--navy);border:1.5px solid var(--line)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn-sm{width:auto;padding:9px 14px;font-size:13px;border-radius:10px}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:var(--sh-sky)}
+.btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-sm{width:auto;height:40px;padding:0 16px;font-size:13.5px}
+.alert{padding:12px 15px;border-radius:var(--r-md);font-size:13.5px;font-weight:500;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
+.alert.err{background:var(--red-soft);color:#B4232A}
+.alert.warn{background:var(--amber-soft);color:#A3540A}
+.spinner{width:20px;height:20px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+.spinner.dark{border-color:rgba(31,134,201,.2);border-top-color:var(--sky-deep)}
+@keyframes spin{to{transform:rotate(360deg)}}
 
-/* ---- station banner ---- */
-.station-banner{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;border-radius:14px;padding:16px;margin-bottom:16px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
-.station-banner::after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(202,220,252,.08)}
-.station-banner .id{font-family:"IBM Plex Mono";font-weight:600;font-size:13px;color:var(--ice);letter-spacing:.06em}
-.station-banner .nm{font-family:"Bai Jamjuree";font-weight:700;font-size:19px;margin-top:3px}
-.station-banner .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.13);color:#fff}
+/* ---------- home ---------- */
+.home-top{display:flex;align-items:center;gap:12px}
+.home-top .who{flex:1;min-width:0}
+.home-top .who small{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)}
+.home-top .who b{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandline{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brandline img{height:26px;width:auto;display:block}
+.brandline span{font-size:12px;color:var(--muted);font-weight:500}
+.remind{margin-top:18px;padding:16px;border-radius:var(--r-xl);background:linear-gradient(180deg,#E3F2FC 0%,#F2F9FE 100%);border:1px solid #fff;box-shadow:var(--sh)}
+.remind-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.remind-ic{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;color:var(--sky-deep);box-shadow:0 4px 10px rgba(43,111,176,.10)}
+.remind-txt{flex:1;min-width:0}
+.remind-txt b{display:block;font-size:14.5px;font-weight:600}
+.remind-txt span{display:block;font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.digits{display:flex;align-items:center;gap:4px;flex:none}
+.digits i{font-style:normal;min-width:28px;height:36px;padding:0 6px;border-radius:9px;background:#fff;display:grid;place-items:center;font-size:18px;font-weight:600;box-shadow:0 2px 6px rgba(43,111,176,.08)}
+.digits em{font-style:normal;font-size:11.5px;color:var(--muted);margin-left:2px}
+.digits.over i{color:var(--red)}
+.hscroll{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:4px 20px 18px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.st-card{flex:0 0 78%;max-width:300px;scroll-snap-align:start;border-radius:var(--r-xl);padding:16px;background:var(--surface);border:1px solid rgba(255,255,255,.9);box-shadow:var(--sh);cursor:pointer;display:flex;flex-direction:column}
+.st-card.hot{background:var(--grad);color:#fff;box-shadow:var(--sh-sky),inset 0 1px 0 rgba(255,255,255,.45)}
+.st-card .row1{display:flex;align-items:center;gap:11px}
+.st-card .nm{font-size:15px;font-weight:600;line-height:1.25}
+.st-card .sub{font-size:12px;color:var(--muted)}
+.st-card.hot .sub{color:rgba(255,255,255,.85)}
+.st-card .id{font-size:18px;font-weight:600;margin-top:14px;letter-spacing:.02em}
+.st-card .due{font-size:12.5px;color:var(--ink-2);margin-top:1px}
+.st-card.hot .due{color:rgba(255,255,255,.9)}
+.st-card .foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.st-card .go{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--sky-deep)}
+.st-card.hot .go{color:#fff}
+.st-card.hot .tag{background:rgba(255,255,255,.22);color:#fff;border-color:transparent}
+.flag{width:34px;height:34px;border-radius:50%;margin-left:auto;display:grid;place-items:center;background:var(--surface-2);flex:none}
+.st-card.hot .flag{background:rgba(255,255,255,.25)}
 
-/* ---- gps ---- */
-.gps{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:11px;font-size:13px;font-weight:500;margin-bottom:14px}
-.gps.ok{background:rgba(14,138,95,.1);color:var(--green);border:1px solid rgba(14,138,95,.25)}
-.gps.warn{background:rgba(230,81,0,.1);color:var(--amber);border:1px solid rgba(230,81,0,.3)}
-.gps.wait{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
-.gps .dot{width:9px;height:9px;border-radius:50%;flex:none}
-.gps.ok .dot{background:var(--green)}.gps.warn .dot{background:var(--amber)}.gps.wait .dot{background:var(--muted);animation:pulse 1s infinite}
+/* ---------- list cards (stations / history) ---------- */
+.lcard{background:var(--surface);border:1px solid rgba(255,255,255,.9);border-radius:var(--r-lg);box-shadow:var(--sh);overflow:hidden;cursor:pointer}
+.lcard+.lcard{margin-top:12px}
+.lcard .top{display:flex;align-items:center;gap:11px;padding:14px 14px 0}
+.lcard .top .t{flex:1;min-width:0}
+.lcard .top b{display:block;font-size:14.5px;font-weight:600}
+.lcard .top small{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.lcard .mid{display:flex;align-items:center;gap:8px;padding:12px 14px 0}
+.lcard .mid .t{flex:1;min-width:0}
+.lcard .mid h3{font-size:16px;font-weight:600;letter-spacing:.01em}
+.lcard .mid p{font-size:12.5px;color:var(--ink-2)}
+.lcard .bar{display:flex;align-items:center;justify-content:space-between;margin:12px 6px 6px;padding:8px 10px 8px 8px;border-radius:14px;background:linear-gradient(90deg,rgba(228,243,252,0) 30%,#E4F3FC 100%)}
+.lcard .bar .go{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--sky-deep)}
+.thumbs{display:flex}
+.thumbs img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid #fff;margin-left:-8px;background:var(--surface-2)}
+.thumbs img:first-child{margin-left:0}
+.thumbs .more{width:30px;height:30px;border-radius:50%;margin-left:-8px;background:var(--surface-2);border:2px solid #fff;font-size:10.5px;display:grid;place-items:center;color:var(--ink-2)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 12px;font-size:13.5px;font-weight:500}
+.toolbar select{height:auto;width:auto;border:none;background:transparent;padding:0;font-weight:500;cursor:pointer;box-shadow:none!important}
+.count{font-size:14px;font-weight:600;margin:16px 2px 12px}
+
+/* ---------- segmented ---------- */
+.seg{display:flex;padding:4px;border-radius:18px;background:#E7EDF4;gap:4px}
+.seg button{flex:1;height:42px;border:none;border-radius:14px;background:transparent;font-size:13.5px;font-weight:500;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px rgba(43,111,176,.12)}
+
+/* ---------- bottom nav ---------- */
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:456px;height:72px;border-radius:26px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 34px rgba(43,111,176,.18);border:1px solid #fff;
+  display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:40}
+.bnav.hide{display:none}
+.bnav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:500;color:#8C98A8;cursor:pointer;height:100%;justify-content:center}
+.bnav button .ic{width:23px;height:23px}
+.bnav button.on{color:var(--sky-deep)}
+.bnav button.on .ic{fill:var(--sky-soft)}
+.bnav .scan-fab{width:66px;height:66px;margin:-34px auto 0;border-radius:22px;background:var(--grad);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 6px #EAF5FD,var(--sh-sky);transform:rotate(45deg)}
+.bnav .scan-fab .ic{transform:rotate(-45deg);width:26px;height:26px;fill:none!important}
+
+/* ---------- scan ---------- */
+.page-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.page-h h1{font-size:20px;font-weight:600;flex:1}
+.scan-region{border-radius:var(--r-xl);overflow:hidden;background:#0d1b2a;min-height:260px;position:relative}
+#reader{width:100%}
+#reader video{border-radius:var(--r-xl)}
+.scan-frame{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
+.scan-frame i{width:62%;aspect-ratio:1;border-radius:26px;box-shadow:0 0 0 2000px rgba(13,27,42,.35);border:2px solid rgba(255,255,255,.9)}
+
+/* ---------- login ---------- */
+.login-hero{text-align:center;padding:34px 0 22px}
+.login-hero .logo-card{display:inline-block;background:#fff;border-radius:22px;padding:14px 22px;box-shadow:var(--sh)}
+.login-hero .logo-card img{height:56px;width:auto;display:block}
+.login-hero h1{font-size:23px;font-weight:600;margin-top:20px}
+.login-hero p{color:var(--muted);font-size:13.5px;margin-top:3px}
+
+/* ---------- inspect ---------- */
+.ins-top{display:flex;align-items:center;gap:10px}
+.ins-top .ttl{flex:1;text-align:center;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.ins-top .ttl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ins-hero{margin-top:46px;background:var(--surface);border-radius:28px 28px var(--r-lg) var(--r-lg);border:1px solid #fff;box-shadow:var(--sh);padding:0 16px 16px;text-align:center}
+.ins-hero .logo-circle{width:74px;height:74px;margin:0 auto;transform:translateY(-37px);margin-bottom:-27px;box-shadow:0 0 0 6px var(--bg),0 6px 16px rgba(43,111,176,.14)}
+.ins-hero h1{font-size:19px;font-weight:600}
+.ins-hero .sid{font-size:14px;color:var(--ink-2);margin-top:2px;letter-spacing:.03em;font-weight:500}
+.ins-hero .tags{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ins-hero .seg{margin-top:16px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;background:var(--surface-2);border-radius:var(--r-md);padding:12px 4px}
+.facts div{text-align:center;padding:0 4px;border-left:1px solid var(--line)}
+.facts div:first-child{border-left:none}
+.facts b{display:block;font-size:13.5px;font-weight:600}
+.facts span{font-size:11.5px;color:var(--muted)}
+.pane{display:none}.pane.on{display:block}
+.sec{margin-top:14px;background:var(--surface);border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.9);box-shadow:var(--sh);padding:16px}
+.sec-t{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sec-t .ic-b{width:36px;height:36px;border-radius:12px;background:var(--sky-soft);color:var(--sky-deep);display:grid;place-items:center;flex:none}
+.sec-t h3{font-size:15.5px;font-weight:600;flex:1}
+.sec-t .sub{font-size:12px;color:var(--muted)}
+.gps{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 15px;border-radius:var(--r-md);font-size:13.5px;font-weight:500}
+.gps.ok{background:var(--green-soft);color:var(--green)}
+.gps.warn{background:var(--amber-soft);color:var(--amber)}
+.gps.wait{background:var(--surface);color:var(--muted);box-shadow:var(--sh)}
+.gps .dot{width:9px;height:9px;border-radius:50%;flex:none;background:currentColor}
+.gps.wait .dot{animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.3}}
-
-/* ---- checklist ---- */
 .cl-item{padding:13px 0;border-bottom:1px solid var(--line)}
-.cl-item:last-child{border-bottom:none}
-.cl-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px}
-.cl-code{font-family:"IBM Plex Mono";font-weight:600;font-size:11px;color:#fff;background:var(--muted);padding:2px 7px;border-radius:6px;flex:none;margin-top:1px}
-.cl-code.brass{background:var(--amber)}
+.cl-item:last-child{border-bottom:none;padding-bottom:2px}
+.cl-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.cl-code{font-size:11px;font-weight:600;color:var(--sky-deep);background:var(--sky-soft);padding:2px 8px;border-radius:999px;flex:none;margin-top:2px}
+.cl-code.brass{background:var(--amber-soft);color:var(--amber)}
 .cl-label{font-size:14px;font-weight:500;flex:1}
-.cl-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.tog{padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;font-weight:600;font-size:13px;cursor:pointer;color:var(--muted);transition:all .12s;text-align:center}
+.cl-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tog{height:42px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-weight:500;font-size:13.5px;cursor:pointer;color:var(--ink-2);transition:all .12s}
 .tog:active{transform:scale(.96)}
 .tog[data-on="pass"]{background:var(--green);border-color:var(--green);color:#fff}
 .tog[data-on="fail"]{background:var(--red);border-color:var(--red);color:#fff}
-.tog[data-on="na"]{background:var(--ink);border-color:var(--ink);color:#fff}
-.cl-note{margin-top:8px;display:none}
+.tog[data-on="na"]{background:var(--ink-2);border-color:var(--ink-2);color:#fff}
+.cl-note{margin-top:9px;display:none}
 .cl-note.show{display:block}
-.cl-note input{padding:9px 12px;font-size:13px;border-radius:9px}
-
-/* ---- equipment ---- */
-.eq{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.eq:last-child{border-bottom:none}
-.eq-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--surface-2)}
-.eq-ic.brass{background:rgba(230,81,0,.13)}
+.cl-note input{height:44px;font-size:13.5px}
+.eq{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}
+.eq:last-child{border-bottom:none;padding-bottom:2px}
+.eq-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface-2)}
+.eq-ic.brass{background:var(--amber-soft)}
 .eq-info{flex:1;min-width:0}
 .eq-info b{display:block;font-size:14px;font-weight:600}
-.eq-info span{font-size:11.5px;color:var(--muted)}
-.eq-stat{display:flex;gap:5px}
-.eq-stat button{width:34px;height:34px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--muted);transition:all .12s}
+.eq-info span{font-size:12px;color:var(--muted)}
+.eq-stat{display:flex;gap:6px}
+.eq-stat button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--muted);transition:all .12s}
 .eq-stat button[data-on="present"]{background:var(--green);border-color:var(--green);color:#fff}
 .eq-stat button[data-on="missing"]{background:var(--red);border-color:var(--red);color:#fff}
 .eq-stat button[data-on="damaged"]{background:var(--amber);border-color:var(--amber);color:#fff}
-
-/* ---- photos ---- */
-.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:6px}
-.photo-cell{position:relative;aspect-ratio:1;border-radius:11px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.photo-cell{position:relative;aspect-ratio:1;border-radius:var(--r-md);overflow:hidden;background:var(--surface-2)}
 .photo-cell img{width:100%;height:100%;object-fit:cover}
-.photo-cell .del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:rgba(15,26,46,.75);color:#fff;border:none;cursor:pointer;display:grid;place-items:center;font-size:13px}
-.photo-add{aspect-ratio:1;border:1.5px dashed var(--navy-2);border-radius:11px;background:rgba(30,39,97,.04);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;color:var(--navy-2);font-size:12px;font-weight:600}
+.photo-cell .del{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;background:rgba(20,34,53,.7);color:#fff;border:none;cursor:pointer;display:grid;place-items:center;font-size:13px}
+.photo-add{aspect-ratio:1;border:1.5px dashed #A9D3EF;border-radius:var(--r-md);background:#F4FAFE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--sky-deep);font-size:12.5px;font-weight:600}
 .photo-add svg{width:24px;height:24px}
+.uploading{position:absolute;inset:0;background:rgba(255,255,255,.88);display:grid;place-items:center;font-size:11px;color:var(--sky-deep);font-weight:600}
+.result-box{padding:16px;border-radius:var(--r-md);text-align:center;margin-top:4px;font-weight:500;font-size:13px}
+.result-box.pass{background:var(--green-soft);color:var(--green)}
+.result-box.fail{background:var(--red-soft);color:var(--red)}
+.result-box .big{font-size:21px;font-weight:600;display:block;margin-top:1px}
+.sig-wrap{border:1px dashed #C8D6E4;border-radius:var(--r-md);background:var(--surface-2);overflow:hidden}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tile{background:var(--surface);border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.9);box-shadow:var(--sh);padding:14px}
+.tile .ic{color:var(--ink-2);width:22px;height:22px}
+.tile span{display:block;font-size:12.5px;color:var(--muted);margin-top:10px}
+.tile b{display:block;font-size:14.5px;font-weight:600;word-break:break-word}
+
+/* slide-to-submit */
+.slide-wrap{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));margin-top:16px;z-index:30}
+.slide{position:relative;height:64px;border-radius:999px;background:linear-gradient(90deg,#2F97DA 0%,#3BA7E3 55%,#5DBBEE 100%);box-shadow:var(--sh-sky);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.slide .rail{position:absolute;right:22px;top:0;bottom:0;display:flex;align-items:center;gap:1px;color:#fff}
+.slide .rail svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.4}
+.slide .rail svg:nth-child(1){opacity:.25}.slide .rail svg:nth-child(2){opacity:.4}.slide .rail svg:nth-child(3){opacity:.6}.slide .rail svg:nth-child(4){opacity:.8}
+.slide .thumb{position:absolute;left:6px;top:6px;height:52px;min-width:150px;padding:0 20px;border-radius:999px;border:none;background:#fff;color:var(--sky-deep);font-weight:600;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:grab;box-shadow:0 4px 12px rgba(16,70,120,.2);transition:transform .25s ease}
+.slide .thumb.drag{transition:none;cursor:grabbing}
+.slide .thumb:disabled{opacity:1}
+.slide .thumb .spinner{border-color:rgba(31,134,201,.2);border-top-color:var(--sky-deep)}
+.slide-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:8px}
+
+/* ---------- success / profile ---------- */
+.success-wrap{text-align:center;padding:40px 0 10px}
+.success-wrap .tick{width:88px;height:88px;border-radius:50%;background:var(--grad);display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 0 0 10px #E1F1FC,var(--sh-sky);animation:pop .45s cubic-bezier(.2,1.3,.5,1)}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.success-wrap h2{font-size:22px;font-weight:600}
+.success-wrap .ref{font-size:13px;color:var(--muted);margin-top:4px;letter-spacing:.03em}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.kv:first-child{border-top:none}
+.kv span{color:var(--muted)}
+.kv b{font-weight:600;text-align:right}
+.prof{text-align:center;padding:18px 0 6px}
+.prof .avatar{width:84px;height:84px;font-size:30px;margin:0 auto;box-shadow:0 0 0 6px #fff,var(--sh-sky)}
+.prof h1{font-size:20px;font-weight:600;margin-top:14px}
+.prof p{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.stats div{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh);padding:14px 8px;text-align:center;border:1px solid #fff}
+.stats b{display:block;font-size:21px;font-weight:600}
+.stats span{font-size:12px;color:var(--muted)}
+.menu{margin-top:16px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh);border:1px solid #fff;overflow:hidden}
+.menu a,.menu button{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border:none;background:none;font-size:14.5px;font-weight:500;text-decoration:none;color:var(--ink);cursor:pointer;text-align:left}
+.menu a+a,.menu a+button,.menu button+a,.menu button+button{border-top:1px solid var(--line)}
+.menu .ic-b{width:36px;height:36px;border-radius:12px;background:var(--sky-soft);color:var(--sky-deep);display:grid;place-items:center;flex:none}
+.menu .danger{color:var(--red)}.menu .danger .ic-b{background:var(--red-soft);color:var(--red)}
+.footer{text-align:center;font-size:11.5px;color:var(--muted);padding:22px 0 0}
+.footer img{height:30px;width:auto;margin-bottom:8px;opacity:.9}
+
+/* ---------- in-page camera (unchanged behaviour) ---------- */
 #camModal{display:none;position:fixed;inset:0;background:#000;z-index:3000;flex-direction:column}
 #camModal.on{display:flex}
 #camModal video{flex:1;width:100%;min-height:0;object-fit:cover;background:#000}
 #camTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));color:#fff;font-weight:600;font-size:14px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
-#camTop button{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:20px;padding:8px 14px;font-weight:600;font-size:13px;font-family:inherit}
+#camTop button{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:20px;padding:8px 14px;font-weight:600;font-size:13px}
 #camBar{display:flex;align-items:center;justify-content:space-around;padding:18px 16px;padding-bottom:max(22px,env(safe-area-inset-bottom));background:#000}
-#camShot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#D62828;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+#camShot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:var(--grad);box-shadow:0 0 0 3px rgba(255,255,255,.25)}
 #camShot:active{transform:scale(.93)}
 #camShot:disabled{opacity:.5}
-#camBar .side{width:86px;background:none;border:none;color:#fff;font-size:12px;font-weight:600;font-family:inherit;text-align:center;line-height:1.3}
+#camBar .side{width:86px;background:none;border:none;color:#fff;font-size:12.5px;font-weight:600;text-align:center;line-height:1.3}
 #camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 #camMsg{position:absolute;left:16px;right:16px;top:45%;text-align:center;color:#fff;font-size:14px}
-.uploading{position:absolute;inset:0;background:rgba(255,255,255,.85);display:grid;place-items:center;font-size:11px;color:var(--navy);font-weight:600}
 
-/* ---- result summary ---- */
-.result-box{padding:16px;border-radius:12px;text-align:center;margin-top:4px;font-weight:600}
-.result-box.pass{background:rgba(14,138,95,.1);color:var(--green);border:1.5px solid rgba(14,138,95,.3)}
-.result-box.fail{background:rgba(214,40,40,.08);color:var(--red);border:1.5px solid rgba(214,40,40,.3)}
-.result-box .big{font-family:"Bai Jamjuree";font-size:22px;display:block;margin-top:2px}
-
-/* ---- misc ---- */
-.hint{font-size:11.5px;color:var(--muted);margin-top:5px}
-.alert{padding:11px 14px;border-radius:10px;font-size:13px;font-weight:500;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
-.alert.err{background:rgba(214,40,40,.08);color:var(--red-deep);border:1px solid rgba(214,40,40,.25)}
-.alert.warn{background:rgba(230,81,0,.1);color:var(--amber);border:1px solid rgba(230,81,0,.3)}
-.scan-region{border-radius:14px;overflow:hidden;border:2px solid var(--navy);margin-bottom:14px}
-#reader{width:100%}
-.success-wrap{text-align:center;padding:30px 16px}
-.success-wrap .tick{width:84px;height:84px;border-radius:50%;background:var(--green);display:grid;place-items:center;margin:0 auto 18px;animation:pop .4s cubic-bezier(.2,1.3,.5,1)}
-@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
-.success-wrap h2{font-family:"Bai Jamjuree";font-weight:700;font-size:22px;color:var(--navy)}
-.success-wrap .ref{font-family:"IBM Plex Mono";font-size:13px;color:var(--muted);margin-top:6px}
-.spinner{width:20px;height:20px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.footer{text-align:center;font-size:10.5px;color:var(--muted);padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--line)}
-.footer-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
-.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.req{color:var(--red)}
-
-/* ---- accessibility ---- */
-/* กันการซูมด้วยการดับเบิลแตะ โดยไม่ปิดการซูมของผู้ใช้ (ทดแทน user-scalable=no) */
-button,a,label,.tog,.eq-stat button,.photo-add{touch-action:manipulation}
-:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:6px}
+/* ---------- accessibility (คงไว้จากเวอร์ชันเดิม) ---------- */
+button,a,label,.tog,.eq-stat button,.photo-add,.chip,.bnav button{touch-action:manipulation}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.skip-link{position:absolute;left:-9999px;top:0;z-index:9999;background:var(--navy);color:#fff;padding:12px 18px;border-radius:0 0 10px 0;font-weight:600;text-decoration:none}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:9999;background:var(--ink);color:#fff;padding:12px 18px;border-radius:0 0 12px 0;font-weight:600;text-decoration:none}
 .skip-link:focus{left:0}
-@media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
-}
-/* ปุ่ม/ช่องกรอกต้องมีขนาดแตะไม่น้อยกว่า 44px (WCAG 2.5.8) */
 .btn,.tog,.eq-stat button{min-height:44px}
-.btn-sm{min-height:38px}
+.btn-sm{min-height:40px}
+.footer-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.sec-h a,.linkbtn{min-height:44px;padding:0 4px}
+.toolbar select{min-height:44px;padding:0 4px}
+/* toast กลาง (src/shared.js) ให้ลอยเหนือเมนูล่าง และย้ายขึ้นบนเมื่อเปิดกล้อง */
+body.has-bnav #fhsToast{bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
 
-/* ---- ตัวอย่างอุปกรณ์ (B5/B6) — รูปอ้างอิงจาก Admin ---- */
-.ex-btn{margin-left:8px;font:inherit;font-family:"Bai Jamjuree";font-size:11px;font-weight:600;color:var(--navy-2);
-  background:rgba(30,39,97,.08);border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer;
-  white-space:nowrap;vertical-align:middle;min-height:26px}
+/* ---------- ตัวอย่างอุปกรณ์ (B5/B6) — รูปอ้างอิงจาก Admin ---------- */
+.ex-btn{margin-left:6px;font:inherit;font-size:12px;font-weight:500;color:var(--sky-deep);background:var(--sky-soft);border:none;border-radius:999px;
+  padding:4px 11px;cursor:pointer;white-space:nowrap;vertical-align:middle;min-height:30px}
 .ex-btn:active{transform:scale(.95)}
-.ex-modal{position:fixed;inset:0;background:rgba(15,26,46,.82);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+.ex-modal{position:fixed;inset:0;background:rgba(20,34,53,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:2500;padding:18px}
 .ex-modal.on{display:flex}
-.ex-box{background:#fff;border-radius:14px;max-width:440px;width:100%;overflow:hidden;position:relative;box-shadow:var(--shadow)}
-.ex-box img{width:100%;display:block;max-height:68vh;object-fit:contain;background:#0F1A2E;min-height:120px}
-.ex-cap{padding:12px 14px;font-size:13px;font-weight:600;color:var(--ink)}
-.ex-close{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;background:rgba(15,26,46,.65);
-  color:#fff;border:none;cursor:pointer;font-size:15px;z-index:1}
+.ex-box{background:#fff;border-radius:var(--r-xl);max-width:440px;width:100%;overflow:hidden;position:relative;box-shadow:0 30px 80px rgba(20,60,110,.3)}
+.ex-box img{width:100%;display:block;max-height:68vh;object-fit:contain;background:#0d1b2a;min-height:120px}
+.ex-cap{padding:14px 16px;font-size:13.5px;font-weight:500}
+.ex-close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;background:rgba(20,34,53,.6);color:#fff;border:none;cursor:pointer;font-size:15px;z-index:1}
 </style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">ข้ามไปที่เนื้อหาหลัก</a>
-<div class="hazard"></div>
-<div class="wrap">
-  <div class="topbar">
-    <div class="logo">
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1E2761"/><path d="M16 6c-3 4-5 6-5 9.5A5 5 0 0 0 16 20a5 5 0 0 0 5-4.5C21 12 19 10 16 6z" fill="#D62828"/><path d="M16 11c-1.4 2-2.3 2.8-2.3 4.3A2.3 2.3 0 0 0 16 17.5a2.3 2.3 0 0 0 2.3-2.2C18.3 13.8 17.4 13 16 11z" fill="#E65100"/><rect x="9" y="23" width="14" height="2.4" rx="1.2" fill="#CADCFC"/></svg>
-      <div><b>FHS Inspection</b><span>SECURITY &amp; COMPLIANCE</span></div>
-    </div>
-    <div class="who" id="whoBox" style="display:none"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
+  <symbol id="i-station" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="11" r="3.2"/><path d="M9 17.5h6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.9-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M8 16 16 8M9.5 8H16v6.5"/></symbol>
+  <symbol id="i-dbl" viewBox="0 0 24 24"><path d="m7 7 5 5-5 5M13 7l5 5-5 5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4.5h-5L8 6.5H5A2 2 0 0 0 3 8.5v9.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.3"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="m4 8.5 8 4.5 8-4.5M12 13v7"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 16a7.5 7.5 0 1 1 15 0"/><path d="m12 16 3.5-4.5"/><circle cx="12" cy="16" r="1.2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 16-5-5-9 8.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5M9 13h7M9 16.5h5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M15.5 4.5 19.5 8.5 9 19H5v-4z"/><path d="M4 21h16"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="7" width="12.5" height="10" rx="2.5"/><path d="m15.5 11 5-3v8l-5-3"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4.5h10.5l-2 4 2 4H6"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14M10 12h10M17 8.5l3.5 3.5-3.5 3.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-nfc" viewBox="0 0 24 24"><path d="M6 8.7A8 8 0 0 1 12 6a8 8 0 0 1 6 2.7M3 5.5A12 12 0 0 1 12 1.7a12 12 0 0 1 9 3.8M9 12a3 3 0 0 1 6 0c0 1.5-.7 2.5-1.5 3.8"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c-3.2 4-5.5 6.6-5.5 10a5.5 5.5 0 0 0 11 0C17.5 9.6 15.2 7 12 3z"/><path d="M12 11c-1.4 1.8-2.3 3-2.3 4.3a2.3 2.3 0 0 0 4.6 0c0-1.3-.9-2.5-2.3-4.3z"/></symbol>
+</svg>
+
+<div class="wrap" id="wrap"><main id="mainContent">
+
+  <!-- LOADING -->
+  <div class="screen on" id="scrLoading">
+    <div class="empty" style="padding-top:42vh"><div class="spinner dark" style="margin:0 auto 12px"></div>กำลังเชื่อมต่อระบบ…</div>
   </div>
 
-  <main id="mainContent">
-    <!-- LOADING -->
-    <div class="screen on" id="scrLoading">
-      <div class="hero"><div class="shield"><svg viewBox="0 0 64 64" fill="none"><path d="M32 6l22 8v16c0 14-9 23-22 28C19 53 10 44 10 30V14l22-8z" fill="#1E2761"/></svg></div><p>กำลังเชื่อมต่อระบบ…</p></div>
+  <!-- LOGIN -->
+  <div class="screen" id="scrLogin">
+    <div class="login-hero">
+      <div class="logo-card"><img src="bevchain-logo.png" alt="BevChain Logistics"></div>
+      <h1>ตรวจสถานีหัวดับเพลิง</h1>
+      <p id="loginStationHint">เข้าสู่ระบบด้วยรหัสพนักงานของคุณ</p>
     </div>
+    <div class="card"><div class="card-b">
+      <div id="loginAlert" role="alert" aria-live="assertive"></div>
+      <div class="field"><label for="loginId">รหัสพนักงาน <span class="req">*</span></label><input type="text" id="loginId" placeholder="EMP-1023" autocomplete="username" class="mono" style="text-transform:uppercase" required></div>
+      <div class="field"><label for="loginPw">รหัสผ่าน <span class="req">*</span></label><input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password" required></div>
+      <button type="button" class="btn btn-primary" id="btnLogin">เข้าสู่ระบบ</button>
+    </div></div>
+    <div class="footer">BevChain Thailand · Security &amp; Compliance<div class="footer-links"><a href="dashboard.html">เข้าระบบหลังบ้าน</a><a href="manual-inspector.html">คู่มือผู้ตรวจ</a></div></div>
+  </div>
 
-    <!-- SCAN LANDING (no station param) -->
-    <div class="screen" id="scrScan">
-      <div class="hero">
-        <div class="shield"><svg viewBox="0 0 64 64" fill="none"><path d="M32 6l22 8v16c0 14-9 23-22 28C19 53 10 44 10 30V14l22-8z" fill="#1E2761"/><path d="M32 20c-3 4-5 6-5 9.5A5 5 0 0 0 32 34a5 5 0 0 0 5-4.5C37 26 35 24 32 20z" fill="#D62828"/></svg></div>
-        <h1>ตรวจสอบสถานีหัวดับเพลิง</h1>
-        <p>สแกน QR code ที่ติดบนสถานี เพื่อเริ่มการตรวจ</p>
+  <!-- HOME -->
+  <div class="screen" id="scrHome">
+    <div class="brandline"><img src="bevchain-logo.png" alt="BevChain Logistics"><span>FHS Inspection</span></div>
+    <div class="home-top">
+      <div class="avatar" id="homeAvatar">?</div>
+      <div class="who"><small>สวัสดี</small><b id="homeName">—</b></div>
+      <button type="button" class="round-btn" id="homeBell" aria-label="สถานีที่เกินกำหนด"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot" id="bellDot" hidden></span></button>
+    </div>
+    <div class="remind" id="remind">
+      <div class="remind-row">
+        <div class="remind-ic"><svg class="ic"><use href="#i-timer"/></svg></div>
+        <div class="remind-txt"><b id="remTitle">กำลังโหลดงาน…</b><span id="remSub">&nbsp;</span></div>
+        <div class="digits" id="remDigits"></div>
       </div>
-      <div class="card"><div class="card-b">
-        <div id="scanArea" style="display:none"><div class="scan-region"><div id="reader"></div></div></div>
-        <button type="button" class="btn btn-primary" id="btnStartScan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3m4 0v3m-7 4h3m4-4v4"/></svg>สแกน QR Code</button>
-        <button type="button" class="btn btn-ghost" id="btnNfc" style="margin-top:10px;display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8.7C7.5 7 9.6 6 12 6s4.5 1 6 2.7M3 5.5C5.3 3 8.5 1.7 12 1.7s6.7 1.3 9 3.8M9 12a3 3 0 0 1 6 0c0 1.5-.7 2.5-1.5 3.8"/></svg>แตะป้าย NFC</button>
-        <p class="hint" style="text-align:center;margin-top:12px">หรือพิมพ์รหัสสถานีเอง</p>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <input type="text" id="manualStation" placeholder="FHC-EX-01" class="mono" style="text-transform:uppercase">
-          <button type="button" class="btn btn-ghost btn-sm" id="btnManualGo" style="flex:none">ไป</button>
-        </div>
-      </div></div>
-    </div>
-
-    <!-- LOGIN -->
-    <div class="screen" id="scrLogin">
-      <div class="hero">
-        <div class="shield"><svg viewBox="0 0 64 64" fill="none"><path d="M32 6l22 8v16c0 14-9 23-22 28C19 53 10 44 10 30V14l22-8z" fill="#1E2761"/><circle cx="32" cy="27" r="6" fill="#CADCFC"/><path d="M22 42c0-5.5 4.5-9 10-9s10 3.5 10 9" fill="#CADCFC"/></svg></div>
-        <h1>เข้าสู่ระบบ</h1>
-        <p id="loginStationHint">ยืนยันตัวผู้ตรวจก่อนเริ่ม</p>
-      </div>
-      <div class="card"><div class="card-b">
-        <div id="loginAlert" role="alert" aria-live="assertive"></div>
-        <div class="field"><label for="loginId">รหัสพนักงาน <span class="req" aria-hidden="true">*</span></label><input type="text" id="loginId" placeholder="EMP-1023" autocomplete="username" class="mono" style="text-transform:uppercase" required></div>
-        <div class="field"><label for="loginPw">รหัสผ่าน <span class="req" aria-hidden="true">*</span></label><input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password" required></div>
-        <button class="btn btn-primary" id="btnLogin" type="button">เข้าสู่ระบบ</button>
-      </div></div>
-    </div>
-
-    <!-- INSPECT -->
-    <div class="screen" id="scrInspect"></div>
-
-    <!-- SUCCESS -->
-    <div class="screen" id="scrSuccess">
-      <div class="success-wrap">
-        <div class="tick"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
-        <h2>บันทึกการตรวจสำเร็จ</h2>
-        <p class="ref" id="successRef"></p>
-        <div id="successSummary" style="margin-top:18px;text-align:left"></div>
-        <button type="button" class="btn btn-primary" id="btnScanNext" style="margin-top:20px">ตรวจสถานีถัดไป</button>
-        <button type="button" class="btn btn-ghost" id="btnLogout" style="margin-top:10px">ออกจากระบบ</button>
+      <div class="search">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input type="text" id="homeStation" placeholder="พิมพ์รหัสสถานี เช่น FHC-EX-01" autocomplete="off" aria-label="รหัสสถานี">
+        <button type="button" class="go" id="homeGo" aria-label="ไปที่สถานี"><svg class="ic"><use href="#i-arrow"/></svg></button>
       </div>
     </div>
-  </main>
-  <div class="footer">BevChain Thailand · Security &amp; Compliance Dept.<br>Fire Hose Station Inspection System v1.2 · 30/09/2026
-    <div class="footer-links">
-      <a href="dashboard.html">เข้าระบบหลังบ้าน (Dashboard / Admin)</a>
-      <a href="manual-inspector.html">คู่มือผู้ตรวจ</a>
+    <div class="chips" id="homeChips" style="margin-top:18px"></div>
+    <div class="sec-h"><h2 id="myTitle">งานของฉัน</h2><button type="button" class="linkbtn" data-nav="stations">ดูทั้งหมด <svg class="ic" style="width:16px;height:16px"><use href="#i-dbl"/></svg></button></div>
+    <div class="hscroll" id="myStations"><div class="empty">กำลังโหลด…</div></div>
+    <div class="sec-h" style="margin-top:6px"><h2>ตรวจล่าสุด</h2><button type="button" class="linkbtn" data-nav="history">ดูทั้งหมด <svg class="ic" style="width:16px;height:16px"><use href="#i-dbl"/></svg></button></div>
+    <div id="homeRecent"><div class="empty">กำลังโหลด…</div></div>
+  </div>
+
+  <!-- STATIONS -->
+  <div class="screen" id="scrStations">
+    <div class="home-top" style="margin-bottom:14px">
+      <div class="search" style="flex:1">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input type="text" id="stSearch" placeholder="ค้นหารหัส/ชื่อสถานี" autocomplete="off" aria-label="ค้นหาสถานี">
+      </div>
+      <div class="avatar" id="stAvatar">?</div>
+    </div>
+    <div class="seg" id="stScope" role="group" aria-label="ขอบเขตสถานี"><button type="button" data-v="mine" class="on" aria-pressed="true">งานของฉัน</button><button type="button" data-v="site" aria-pressed="false">ทั้งไซต์</button></div>
+    <div class="toolbar">
+      <span style="display:flex;align-items:center;gap:6px"><svg class="ic" style="width:18px;height:18px"><use href="#i-list"/></svg>เรียงตาม</span>
+      <select id="stSort" aria-label="เรียงตาม"><option value="due">ใกล้ครบกำหนดก่อน</option><option value="name">รหัสสถานี</option><option value="last">ตรวจล่าสุด</option></select>
+    </div>
+    <div class="chips" id="stChips"></div>
+    <div class="count" id="stCount"></div>
+    <div id="stList"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="screen" id="scrHistory">
+    <div class="page-h"><h1>ประวัติการตรวจของฉัน</h1></div>
+    <div class="chips" id="hiChips"></div>
+    <div class="count" id="hiCount"></div>
+    <div id="hiList"></div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="scrProfile">
+    <div class="prof">
+      <div class="avatar" id="pfAvatar">?</div>
+      <h1 id="pfName">—</h1>
+      <p id="pfMeta">—</p>
+    </div>
+    <div class="stats">
+      <div><b id="pfMonth">0</b><span>ตรวจเดือนนี้</span></div>
+      <div><b id="pfRate">–</b><span>อัตราผ่าน</span></div>
+      <div><b id="pfMine">0</b><span>สถานีที่ดูแล</span></div>
+    </div>
+    <div class="menu">
+      <a href="dashboard.html" id="pfBack"><span class="ic-b"><svg class="ic"><use href="#i-grid"/></svg></span>เข้าระบบหลังบ้าน (Dashboard / Admin)</a>
+      <a href="manual-inspector.html"><span class="ic-b"><svg class="ic"><use href="#i-note"/></svg></span>คู่มือผู้ตรวจ</a>
+      <button type="button" id="btnLogout" class="danger"><span class="ic-b"><svg class="ic"><use href="#i-logout"/></svg></span>ออกจากระบบ</button>
+    </div>
+    <div class="footer"><img src="bevchain-logo.png" alt="BevChain Logistics"><br>BevChain Thailand · Security &amp; Compliance Dept.<br>Fire Hose Station Inspection System v2.1 · 02/12/2026</div>
+  </div>
+
+  <!-- SCAN -->
+  <div class="screen" id="scrScan">
+    <div class="page-h"><h1>สแกน QR สถานี</h1></div>
+    <div class="scan-region" id="scanArea"><div id="reader"></div></div>
+    <div id="scanMsg" style="margin-top:12px" aria-live="polite"></div>
+    <button type="button" class="btn btn-primary" id="btnStartScan" style="margin-top:14px;display:none"><svg class="ic"><use href="#i-scan"/></svg>เปิดกล้องสแกนอีกครั้ง</button>
+    <button type="button" class="btn btn-ghost" id="btnNfc" style="margin-top:12px;display:none"><svg class="ic"><use href="#i-nfc"/></svg>แตะป้าย NFC</button>
+    <div class="sec-h"><h2>หรือพิมพ์รหัสสถานีเอง</h2></div>
+    <div class="search">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input type="text" id="manualStation" placeholder="FHC-EX-01" autocomplete="off" aria-label="รหัสสถานี">
+      <button type="button" class="go" id="btnManualGo" aria-label="ไปที่สถานี"><svg class="ic"><use href="#i-arrow"/></svg></button>
     </div>
   </div>
-</div>
+
+  <!-- INSPECT -->
+  <div class="screen" id="scrInspect"></div>
+
+  <!-- SUCCESS -->
+  <div class="screen" id="scrSuccess">
+    <div class="success-wrap">
+      <div class="tick"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div>
+      <h2>บันทึกการตรวจแล้ว</h2>
+      <p class="ref" id="successRef"></p>
+    </div>
+    <div id="successSummary" style="margin-top:8px"></div>
+    <button type="button" class="btn btn-primary" id="btnScanNext" style="margin-top:18px"><svg class="ic"><use href="#i-scan"/></svg>สแกนสถานีถัดไป</button>
+    <button type="button" class="btn btn-ghost" id="btnGoHome" style="margin-top:10px">กลับหน้าแรก</button>
+  </div>
+</main></div>
+
+<nav class="bnav hide" id="bnav" aria-label="เมนูหลัก">
+  <button type="button" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>หน้าแรก</button>
+  <button type="button" data-nav="stations"><svg class="ic"><use href="#i-station"/></svg>สถานี</button>
+  <button type="button" data-nav="scan" aria-label="สแกน QR"><span class="scan-fab"><svg class="ic"><use href="#i-scan"/></svg></span></button>
+  <button type="button" data-nav="history"><svg class="ic"><use href="#i-history"/></svg>ประวัติ</button>
+  <button type="button" data-nav="profile"><svg class="ic"><use href="#i-user"/></svg>โปรไฟล์</button>
+</nav>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, enableIndexedDbPersistence, Timestamp }
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, enableIndexedDbPersistence, Timestamp, getDocs, query, where, orderBy, limit }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ============== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ==============
  * เดิมค่าตั้งต้นถูกคัดลอกไว้ในทุกหน้า (index/admin/dashboard/report) ทำให้
  * หมุนคีย์หรือแก้ค่าครั้งหนึ่งต้องไล่แก้ 4 ที่ ตอนนี้แก้ที่ src/config.js ที่เดียว */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, EXAMPLE_CAPTIONS, isPlaceholder } from './src/config.js';
-import { esc, cld, sha256, haversine, toast, store, tsDate, prefersReducedMotion } from './src/shared.js';
+import { esc, cld, thumb, sha256, haversine, toast, store, tsDate, prefersReducedMotion } from './src/shared.js';
 
 const GPS_WARN_METERS = RULES.gpsWarnMeters;        // รัศมีที่ยอมให้บันทึกผล (A5)
 const PRESSURE_MIN = RULES.pressureMin, PRESSURE_MAX = RULES.pressureMax;  // ช่วงแรงดันปกติ (I7)
@@ -336,7 +574,13 @@ let REF_IMAGES = {};       // รูปตัวอย่างอุปกร�
 
 /* ---------- helpers (esc / sha256 / haversine / toast มาจาก src/shared.js) ---------- */
 const $ = id => document.getElementById(id);
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); window.scrollTo(0,0); }
+const NAV_OF={scrHome:'home',scrStations:'stations',scrScan:'scan',scrHistory:'history',scrProfile:'profile'};
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); window.scrollTo(0,0);
+  const tab=NAV_OF[id]; $('bnav').classList.toggle('hide',!tab); $('wrap').classList.toggle('nonav',!tab); document.body.classList.toggle('has-bnav',!!tab);
+  document.querySelectorAll('#bnav [data-nav]').forEach(b=>{ const on=b.dataset.nav===tab; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  if(id!=='scrScan') stopScanner();
+}
 
 /* ============ AUTH (I1) ============ */
 async function doLogin(){
@@ -367,16 +611,22 @@ async function doLogin(){
     CURRENT_USER = { id, name:u.name||id, role:u.role||'inspector', site:u.site||'' };
     saveUser(CURRENT_USER);
     renderWho();
-    enterInspection();
+    DATA.loaded=false; afterLogin();
   }catch(e){
     alertBox.innerHTML = `<div class="alert err">${esc(e.message)}</div>`;
   }finally{ btn.disabled=false; btn.textContent='เข้าสู่ระบบ'; }
 }
 function renderWho(){
   if(!CURRENT_USER) return;
-  $('whoBox').style.display='block';
-  $('whoBox').innerHTML = `<b>${esc(CURRENT_USER.name)}</b>${esc(CURRENT_USER.role)} · ${esc(CURRENT_USER.site||'-')}`;
+  const nm=String(CURRENT_USER.name||CURRENT_USER.id||'?').trim();
+  const ini=(nm.replace(/^[เแโใไ]/,'').charAt(0)||'?').toUpperCase();
+  ['homeAvatar','stAvatar','pfAvatar'].forEach(i=>{ const el=$(i); if(el) el.textContent=ini; });
+  $('homeName').textContent=nm;
+  $('pfName').textContent=nm;
+  $('pfMeta').textContent=`${CURRENT_USER.id} · ${CURRENT_USER.role||'inspector'}${CURRENT_USER.site?' · '+CURRENT_USER.site:''}`;
+  $('pfBack').style.display=['admin','viewer'].includes(CURRENT_USER.role)?'flex':'none';
 }
+function afterLogin(){ if(CURRENT_STATION) enterInspection(); else navTo('home'); }
 function logout(){ clearUser(); location.href = location.pathname; }
 /* login ค้างไว้ 12 ชม. (localStorage) — ไม่หลุดแม้มือถือปิดเบราว์เซอร์ตอนเปิดกล้อง */
 const LOGIN_TTL_MS = 12*3600*1000;
@@ -449,68 +699,94 @@ function enterInspection(){
       <div class="cl-note" id="note-${c.code}"><label class="sr-only" for="notein-${c.code}">หมายเหตุข้อ ${esc(c.code)}</label><input type="text" id="notein-${c.code}" placeholder="หมายเหตุ ${esc(c.code)}…"></div>
     </div>`).join('');
 
+  const p=planInfo(s);
+  const lastRes = s.lastResult==='pass'?'<span style="color:var(--green)">ผ่าน</span>':s.lastResult?'<span style="color:var(--red)">ไม่ผ่าน</span>':'—';
+  const eqList=(s.equipment||[]);
+  const brassN=eqList.filter(e=>e.isBrass).length;
+  const eqInfo=eqList.map(e=>`<div class="eq"><div class="eq-ic ${e.isBrass?'brass':''}"><svg class="ic" style="width:18px;height:18px;color:${e.isBrass?'var(--amber)':'var(--ink-2)'}"><use href="#i-${e.isBrass?'fire':'box'}"/></svg></div>
+      <div class="eq-info"><b>${esc(e.name)}</b><span>${e.lastSeenAt?'เห็นล่าสุด '+esc(fmtDT(tsDate(e.lastSeenAt)))+(e.lastSeenBy?' · '+esc(e.lastSeenBy):''):'ยังไม่มีบันทึก'}</span></div>
+      ${e.status&&e.status!=='present'?`<span class="tag ${e.status==='missing'?'red':'amber'}">${e.status==='missing'?'หาย':'ชำรุด'}</span>`:''}</div>`).join('')||'<p class="hint">ยังไม่ได้ลงทะเบียนอุปกรณ์</p>';
   $('scrInspect').innerHTML = `
-    <div class="station-banner">
-      <div class="id">${esc(s.id)}</div>
-      <div class="nm">${esc(s.name||'สถานีหัวดับเพลิง')}</div>
-      <div class="meta">
-        <span class="chip">📍 ${esc(s.site||'-')}</span>
-        ${s.location?`<span class="chip">${esc(s.location)}</span>`:''}
-        ${(s.cctvCameras&&s.cctvCameras.length)?`<span class="chip">🎥 ${s.cctvCameras.map(esc).join(', ')}</span>`:''}
+    <div class="ins-top">
+      <button type="button" class="round-btn" id="btnCancel" aria-label="ออกจากการตรวจ"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="ttl"><span>${esc(s.id)}</span></div>
+      <button type="button" class="round-btn" id="topCam" aria-label="ถ่ายรูปหลักฐาน"><svg class="ic"><use href="#i-camera"/></svg></button>
+    </div>
+    <div class="ins-hero">
+      <div class="logo-circle"><svg class="ic" style="width:34px;height:34px;color:var(--red)" aria-hidden="true"><use href="#i-fire"/></svg></div>
+      <h1>${esc(s.name||'สถานีหัวดับเพลิง')}</h1>
+      <div class="sid">${esc(s.id)}</div>
+      <div class="tags">
+        <span class="tag"><svg class="ic" style="width:15px;height:15px"><use href="#i-pin"/></svg>${esc(s.site||'-')}</span>
+        ${s.location?`<span class="tag">${esc(s.location)}</span>`:''}
+        ${statusTag(p)}
+      </div>
+      <div class="seg" id="insSeg" role="tablist">
+        <button type="button" data-p="paneForm" class="on" role="tab" aria-selected="true" aria-controls="paneForm"><svg class="ic" style="width:18px;height:18px"><use href="#i-list"/></svg>ตรวจสอบ</button>
+        <button type="button" data-p="paneInfo" role="tab" aria-selected="false" aria-controls="paneInfo"><svg class="ic" style="width:18px;height:18px"><use href="#i-info"/></svg>ข้อมูลสถานี</button>
+      </div>
+      <div class="facts">
+        <div><b>${p.last?esc(fmtD(p.last)):'ยังไม่เคย'}</b><span>ตรวจล่าสุด</span></div>
+        <div><b>ทุก ${p.freq} วัน</b><span>รอบตรวจ</span></div>
+        <div><b>${lastRes}</b><span>ผลล่าสุด</span></div>
       </div>
     </div>
-    <div class="gps wait" id="gpsBox"><span class="dot"></span>กำลังระบุตำแหน่ง GPS…</div>
+    <div class="gps wait" id="gpsBox" role="status" aria-live="polite"><span class="dot"></span>กำลังระบุตำแหน่ง GPS…</div>
 
-    <div class="card">
-      <div class="card-h"><div class="ix">B</div><h3>รายการตรวจสอบ</h3><span class="sub">${CHECKLIST.length} รายการ</span></div>
-      <div class="card-b" id="clBody">${clRows}</div>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><div class="ix">D</div><h3>ตรวจนับอุปกรณ์</h3><span class="sub">รายชิ้น</span></div>
-      <div class="card-b" id="eqBody">${eqRows}</div>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><div class="ix">B9</div><h3>แรงดัน & ซีล</h3></div>
-      <div class="card-b">
-        <div class="field"><label>แรงดันเกจ (bar)</label><input type="number" id="pressure" step="0.1" inputmode="decimal" placeholder="เช่น 7.0"><div id="pressureWarn"></div></div>
-        <div class="field" style="margin-bottom:0"><label>หมายเลขซีล (B10)</label><input type="text" id="sealNo" class="mono" placeholder="SEAL-00123"></div>
+    <div class="pane on" id="paneForm" role="tabpanel">
+      <div class="sec">
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-list"/></svg></span><h3>รายการตรวจสอบ</h3><span class="sub">${CHECKLIST.length} รายการ</span></div>
+        <div id="clBody">${clRows}</div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><div class="ix">C</div><h3>รูปหลักฐาน</h3><span class="sub" id="photoCount">0 รูป</span></div>
-      <div class="card-b">
-        <p class="hint" style="margin-top:0;margin-bottom:8px">ถ่ายรูปสภาพตู้/สาย/หัวฉีด — รูปจะติดวันเวลา+รหัสสถานีอัตโนมัติ <b>(บังคับอย่างน้อย 1 รูป)</b></p>
+      <div class="sec">
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-box"/></svg></span><h3>ตรวจนับอุปกรณ์</h3><span class="sub">รายชิ้น</span></div>
+        <div id="eqBody">${eqRows}</div>
+      </div>
+      <div class="sec">
+        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-gauge"/></svg></span><h3>แรงดันและซีล</h3></div>
+        <div class="field"><label for="pressure">แรงดันเกจ (bar)</label><input type="number" id="pressure" step="0.1" inputmode="decimal" placeholder="เช่น 7.0"><div id="pressureWarn"></div></div>
+        <div class="field" style="margin-bottom:0"><label for="sealNo">หมายเลขซีล</label><input type="text" id="sealNo" class="mono" placeholder="SEAL-00123"></div>
+      </div>
+      <div class="sec">
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-image"/></svg></span><h3>รูปหลักฐาน</h3><span class="sub" id="photoCount">0 รูป</span></div>
+        <p class="hint" style="margin:0 0 4px">ถ่ายสภาพตู้ สาย และหัวฉีด รูปจะติดวันเวลาและรหัสสถานีให้เอง <b>ต้องมีอย่างน้อย 1 รูป</b></p>
         <div class="photo-grid" id="photoGrid">
-          <label class="photo-add" id="photoCamBtn" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L8 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-4l-1.5-2z"/><circle cx="12" cy="13" r="3.2"/></svg>ถ่ายรูป</label><input type="file" accept="image/*" capture="environment" id="photoInput" hidden><label class="photo-add" id="photoGalBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>จากคลังรูป<input type="file" accept="image/*" id="photoGallery" hidden multiple></label>
+          <label class="photo-add" id="photoCamBtn" role="button" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-camera"/></svg>ถ่ายรูป</label><input type="file" accept="image/*" capture="environment" id="photoInput" hidden><label class="photo-add" id="photoGalBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-image"/></svg>จากคลังรูป<input type="file" accept="image/*" id="photoGallery" hidden multiple></label>
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><div class="ix">B14</div><h3>หมายเหตุรวม & สรุปผล</h3></div>
-      <div class="card-b">
-        <div class="field"><textarea id="notes" placeholder="หมายเหตุเพิ่มเติม / สิ่งที่ต้องแก้ไข…"></textarea></div>
+      <div class="sec">
+        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-note"/></svg></span><h3>หมายเหตุและผลการตรวจ</h3></div>
+        <div class="field"><textarea id="notes" placeholder="หมายเหตุเพิ่มเติม หรือสิ่งที่ต้องแก้ไข" aria-label="หมายเหตุ"></textarea></div>
         <div class="result-box pass" id="resultBox"><span>ผลการตรวจ</span><span class="big" id="resultText">รอประเมิน</span></div>
       </div>
+      <div class="sec">
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-pen"/></svg></span><h3>ลายเซ็นผู้ตรวจ</h3><span class="sub">ต้องเซ็นก่อนบันทึก</span></div>
+        <p class="hint" style="margin:0 0 8px">เซ็นเพื่อรับรองว่าตรวจตามจริง</p>
+        <div class="sig-wrap"><canvas id="sigPad" style="width:100%;height:170px;display:block;touch-action:none" aria-label="ช่องเซ็นชื่อ"></canvas></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="sigClear" style="margin-top:10px">ล้างลายเซ็น</button>
+      </div>
+      <div id="submitAlert" style="margin-top:14px" role="alert" aria-live="assertive"></div>
+      <div class="slide-wrap">
+        <div class="slide" id="slide">
+          <div class="rail" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+          <button class="thumb" id="btnSubmit" type="button" aria-label="บันทึกผลการตรวจ (เลื่อนไปทางขวา หรือกด Enter)">บันทึกผล</button>
+        </div>
+      </div>
+      <p class="slide-hint">เลื่อนปุ่มไปทางขวาเพื่อบันทึกผลการตรวจ</p>
     </div>
 
-    <div class="card">
-      <div class="card-h"><div class="ix">✍</div><h3>ลายเซ็นผู้ตรวจ</h3><span class="sub">รับรองผล</span></div>
-      <div class="card-b">
-        <p class="hint" style="margin-top:0;margin-bottom:8px">เซ็นเพื่อรับรองว่าตรวจตามจริง <b>(บังคับ)</b></p>
-        <div style="border:1.5px solid var(--line);border-radius:11px;background:var(--surface-2);overflow:hidden">
-          <canvas id="sigPad" style="width:100%;height:170px;display:block;touch-action:none"></canvas>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="sigClear" style="margin-top:8px;width:auto">ล้างลายเซ็น</button>
+    <div class="pane" id="paneInfo" role="tabpanel">
+      <div class="tiles">
+        <div class="tile"><svg class="ic"><use href="#i-video"/></svg><span>กล้อง CCTV</span><b>${(s.cctvCameras&&s.cctvCameras.length)?s.cctvCameras.map(esc).join(', '):'ยังไม่ผูกกล้อง'}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-user"/></svg><span>ผู้รับผิดชอบ</span><b>${esc(s.assignedToName||'ยังไม่มอบหมาย')}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-box"/></svg><span>อุปกรณ์</span><b>${eqList.length} ชิ้น${brassN?` · ทองเหลือง ${brassN}`:''}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-calendar"/></svg><span>ครบกำหนดตรวจ</span><b>${p.due?esc(fmtD(p.due)):'ตรวจได้เลย'}</b></div>
+      </div>
+      <div class="sec">
+        <div class="sec-t" style="margin-bottom:2px"><span class="ic-b"><svg class="ic"><use href="#i-box"/></svg></span><h3>อุปกรณ์ที่ลงทะเบียน</h3></div>
+        ${eqInfo}
       </div>
     </div>
-
-    <div id="submitAlert" style="margin-top:14px"></div>
-    <button type="button" class="btn btn-primary" id="btnSubmit" style="margin-top:6px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>บันทึกผลการตรวจ</button>
-    <button type="button" class="btn btn-ghost" id="btnCancel" style="margin-top:10px">ยกเลิก / สแกนสถานีอื่น</button>
   `;
 
   // ปุ่มดูรูปตัวอย่างอุปกรณ์ (B5/B6) — รูปมาจาก settings/referenceImages ที่ Admin ตั้งไว้
@@ -547,8 +823,18 @@ function enterInspection(){
   // เพิ่มขึ้นเรื่อย ๆ ทำให้ saveDraft ถูกเรียกซ้ำหลายรอบต่อการพิมพ์ 1 ครั้ง
   $('scrInspect').oninput=()=>saveDraft();
   $('scrInspect').onclick=()=>setTimeout(()=>saveDraft(),0);
-  $('btnSubmit').addEventListener('click', submitInspection);
-  $('btnCancel').addEventListener('click', ()=>{ clearDraft(s.id); location.href=location.pathname; });
+  initSlide();
+  $('btnCancel').addEventListener('click', ()=>{
+    const dirty=Object.keys(clState).length||Object.keys(eqState).length||photos.length;
+    if(dirty && !confirm('ออกจากการตรวจสถานีนี้? ข้อมูลที่กรอกไว้จะถูกลบ')) return;
+    clearDraft(s.id); CURRENT_STATION=null; clearStationParam(); navTo('home');
+  });
+  $('topCam').addEventListener('click',()=>{ saveDraft(true); openCamera(); });
+  $('photoCamBtn').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); saveDraft(true); openCamera(); } });
+  $('insSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    $('insSeg').querySelectorAll('button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on?'true':'false'); });
+    document.querySelectorAll('#scrInspect .pane').forEach(pn=>pn.classList.toggle('on',pn.id===b.dataset.p));
+  }));
 
   // keep station in URL so a reload (tab killed by camera) comes straight back here
   try{ const u=new URL(location.href); if(u.searchParams.get('station')!==s.id){ u.searchParams.set('station',s.id); history.replaceState(null,'',u); } }catch(e){}
@@ -682,7 +968,7 @@ let camStream=null, camShots=0, camTorchOn=false;
 async function openCamera(){
   if(!navigator.mediaDevices?.getUserMedia){ return openNativeCamera('เครื่องนี้ไม่รองรับกล้องในเว็บ — ใช้แอปกล้องแทน'); }
   camShots=0; updateCamCount(); $('camMsg').textContent='กำลังเปิดกล้อง…'; $('camShot').disabled=true;
-  $('camModal').classList.add('on'); document.body.style.overflow='hidden';
+  $('camModal').classList.add('on'); document.body.style.overflow='hidden'; document.body.classList.add('cam-on');
   try{
     camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
     const v=$('camVideo'); v.srcObject=camStream; await v.play().catch(()=>{});
@@ -697,7 +983,7 @@ async function openCamera(){
 function closeCamera(){
   if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
   const v=$('camVideo'); v.srcObject=null;
-  $('camModal').classList.remove('on'); document.body.style.overflow='';
+  $('camModal').classList.remove('on'); document.body.style.overflow=''; document.body.classList.remove('cam-on');
 }
 function openNativeCamera(msg){ if(msg) toast(msg,true); saveDraft(true); $('photoInput').click(); }
 function updateCamCount(){ $('camCount').textContent=`ถ่ายแล้ว ${camShots} รูป · รวม ${photos.length} รูป`; }
@@ -723,7 +1009,20 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 
 async function addPhoto(file){ return queuePhoto(()=>compressAndWatermark(file)); }
 function updatePhotoCount(){ $('photoCount').textContent=`${photos.length} รูป`; }
-function compressAndWatermark(file){
+async function compressAndWatermark(file){
+  if(window.createImageBitmap && file.size>500*1024){
+    try{
+      const bm=await createImageBitmap(file,{resizeWidth:1280,resizeQuality:'high'});   // ถอดรหัส+ย่อรูปนอกเธรดหลัก (จอไม่ค้าง)
+      const [w,h]=fitSize(bm.width,bm.height);
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      const ctx=cv.getContext('2d'); ctx.drawImage(bm,0,0,w,h); if(bm.close) bm.close();
+      drawWatermark(ctx,w,h);
+      return await canvasToBlob(cv);
+    }catch(e){ /* เบราว์เซอร์ไม่รองรับ → ใช้วิธีเดิม */ }
+  }
+  return compressViaImage(file);
+}
+function compressViaImage(file){
   return new Promise((res,rej)=>{
     // objectURL instead of FileReader/base64 — avoids a ~10MB string that crashes low-RAM phones
     const img=new Image(); const src=URL.createObjectURL(file);
@@ -814,7 +1113,7 @@ async function submitInspection(){
   }
 
   submitting=true;
-  const btn=$('btnSubmit'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>กำลังบันทึก…';
+  const btn=$('btnSubmit'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>กำลังบันทึก';
 
   try{
     // collect checklist notes
@@ -865,39 +1164,55 @@ async function submitInspection(){
     }
 
     clearDraft(CURRENT_STATION.id);
+    patchAfterSubmit(insp, ref.id, result);
     renderSuccess(ref.id, result, missingItems);
   }catch(e){
-    submitting=false; btn.disabled=false; btn.innerHTML='บันทึกผลการตรวจ';
+    submitting=false; btn.disabled=false; btn.innerHTML='บันทึกผล';
     alertBox.innerHTML=`<div class="alert err">บันทึกไม่สำเร็จ: ${esc(e.message)} (ข้อมูลจะถูกซิงค์อัตโนมัติเมื่อมีเน็ต)</div>`;
   }
 }
 
 function renderSuccess(id,result,missing){
-  $('successRef').textContent=`เลขอ้างอิง: ${id.slice(0,10).toUpperCase()}`;
-  const resLabel = result==='pass'?'ผ่าน ✓':result==='needs_repair'?'ต้องแก้ไข / มีของหาย':'ไม่ผ่าน';
-  const resColor = result==='pass'?'var(--green)':'var(--red)';
+  $('successRef').textContent=`เลขอ้างอิง ${id.slice(0,10).toUpperCase()}`;
+  const resLabel = result==='pass'?'ผ่าน':result==='needs_repair'?'ต้องแก้ไข / มีของหาย':'ไม่ผ่าน';
+  const tagC = result==='pass'?'green':'red';
   let html=`<div class="card"><div class="card-b">
-    <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="hint">สถานี</span><b class="mono">${esc(CURRENT_STATION.id)}</b></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="hint">ผู้ตรวจ</span><b>${esc(CURRENT_USER.name)}</b></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="hint">เวลา</span><b>${esc(new Date().toLocaleString('th-TH'))}</b></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="hint">ผล</span><b style="color:${resColor}">${esc(resLabel)}</b></div>`;
+    <div class="kv"><span>สถานี</span><b>${esc(CURRENT_STATION.id)} · ${esc(CURRENT_STATION.name||'')}</b></div>
+    <div class="kv"><span>ผู้ตรวจ</span><b>${esc(CURRENT_USER.name)}</b></div>
+    <div class="kv"><span>เวลา</span><b>${esc(new Date().toLocaleString('th-TH'))}</b></div>
+    <div class="kv"><span>ผล</span><b><span class="tag ${tagC}">${esc(resLabel)}</span></b></div>`;
   if(missing.length){
-    html+=`<div style="margin-top:10px;padding:11px;background:rgba(214,40,40,.06);border-radius:10px;border:1px solid rgba(214,40,40,.2)">
-      <b style="color:var(--red);font-size:13px">🎥 เปิดเคสสอบสวน CCTV แล้ว ${missing.length} เคส</b>
-      <p class="hint" style="margin-top:4px">${missing.map(m=>esc(m.name)).join(', ')} — ดูช่วงเวลา+กล้องที่ Admin</p></div>`;
+    html+=`<div class="alert err" style="margin:12px 0 0;display:block"><b>เปิดเคสสอบสวน CCTV แล้ว ${missing.length} เคส</b><div style="font-weight:400;margin-top:2px">${missing.map(m=>esc(m.name)).join(', ')} · ดูช่วงเวลาและกล้องที่ต้องเปิดได้ใน Dashboard</div></div>`;
   }
   html+=`</div></div>`;
   $('successSummary').innerHTML=html;
+  clearStationParam();
   show('scrSuccess');
 }
 
 /* ============ QR SCANNER ============ */
 let scanner=null;
-function startScan(){
+let qrLibP=null, scanStarting=false;
+function loadQrLib(){
+  return qrLibP ||= new Promise((res,rej)=>{
+    if(window.Html5Qrcode) return res();
+    const s=document.createElement('script'); s.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload=()=>res(); s.onerror=()=>{ qrLibP=null; s.remove(); rej(new Error('qr lib')); }; document.head.appendChild(s);
+  });
+}
+async function startScan(){
+  if(scanner||scanStarting) return;
+  const fail=(why)=>{ scanStarting=false; scanner=null; $('scanArea').style.display='none'; $('btnStartScan').style.display='flex';
+    $('scanMsg').innerHTML=why==='lib'?'<div class="alert warn">โหลดตัวสแกนไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วกดเปิดกล้องอีกครั้ง หรือพิมพ์รหัสสถานีด้านล่าง</div>'
+      :'<div class="alert warn">เปิดกล้องไม่ได้ ให้อนุญาตการใช้กล้องในเบราว์เซอร์ หรือพิมพ์รหัสสถานีด้านล่าง</div>'; };
+  scanStarting=true;
   $('btnStartScan').style.display='none'; $('scanArea').style.display='block';
-  scanner=new Html5Qrcode('reader');
-  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},onScan,()=>{})
-    .catch(()=>{ $('scanArea').innerHTML='<div class="alert warn">ไม่สามารถเปิดกล้องได้ โปรดอนุญาตการเข้าถึงกล้อง หรือพิมพ์รหัสสถานีด้านล่าง</div>'; $('btnStartScan').style.display='flex'; });
+  if(!window.Html5Qrcode) $('scanMsg').innerHTML='<div class="empty" style="padding:12px"><div class="spinner dark" style="margin:0 auto 8px"></div>กำลังเปิดตัวสแกน…</div>';
+  try{ await loadQrLib(); }catch(e){ return fail('lib'); }
+  scanStarting=false; $('scanMsg').innerHTML='';
+  if(!$('scrScan').classList.contains('on')) return;           // ออกจากหน้าสแกนระหว่างรอ
+  try{ scanner=new Html5Qrcode('reader'); }catch(e){ return fail(); }
+  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},onScan,()=>{}).catch(()=>fail());
 }
 function onScan(text){
   let sid=text.trim();
@@ -908,7 +1223,9 @@ function stopScanner(){ if(scanner){ const sc=scanner; scanner=null; sc.stop().t
 /* กลับไปหน้าแรกพร้อมบอกสาเหตุ — ของเดิมไม่มี ทำให้เวลาโหลดสถานีไม่สำเร็จ
  * (เช่น ออฟไลน์/สิทธิ์ Firestore ไม่ผ่าน) ผู้ใช้ค้างอยู่หน้า "กำลังเชื่อมต่อระบบ…" ตลอดไป */
 function backToScan(msg){
-  show('scrScan');
+  clearStationParam();
+  if(getSavedUser()){ navTo('scan',{noAuto:true}); }
+  else show('scrLogin');
   const area=$('scanArea'); if(area) area.style.display='none';
   const btn=$('btnStartScan'); if(btn) btn.style.display='flex';
   if(msg) toast(msg, true, 6000);
@@ -953,7 +1270,263 @@ async function goToStation(sid){
   // already logged in?
   const saved=getSavedUser();
   if(saved){ CURRENT_USER=saved; renderWho(); enterInspection(); }
-  else{ $('loginStationHint').innerHTML=`ตรวจสถานี <b class="mono">${esc(st.id)}</b>`; show('scrLogin'); }
+  else{ $('loginStationHint').innerHTML=`เข้าสู่ระบบเพื่อตรวจสถานี <b>${esc(st.id)}</b>`; show('scrLogin'); }
+}
+
+/* ============ v2: DATA / NAV / LISTS ============ */
+const DAY=864e5;
+const fmtD=d=>d?d.toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'—';
+const fmtDT=d=>d?d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+function planInfo(s){
+  if(!s) return {status:'never',last:null,due:null,days:null,freq:RULES.overdueDays||7};
+  const last=tsDate(s.lastInspectionAt); const freq=s.inspectionFrequencyDays||RULES.overdueDays||7;
+  if(!last) return {status:'never',last:null,due:null,days:null,freq};
+  const due=new Date(last.getTime()+freq*DAY); const days=Math.ceil((due-Date.now())/DAY);
+  return {status:days<0?'overdue':days<=2?'soon':'ok',last,due,days,freq};
+}
+const ST_LABEL={overdue:'เกินกำหนด',soon:'ใกล้ครบ',ok:'ปกติ',never:'ยังไม่เคยตรวจ'};
+const ST_TAG={overdue:'red',soon:'amber',ok:'green',never:'sky'};
+const ST_COLOR={overdue:'var(--red)',soon:'var(--amber)',ok:'var(--green)',never:'var(--sky-deep)'};
+const RANK={overdue:0,never:1,soon:2,ok:3};
+function statusTag(p){ return `<span class="tag ${ST_TAG[p.status]}">${ST_LABEL[p.status]}</span>`; }
+function dueText(p){
+  if(p.status==='never') return 'ยังไม่เคยตรวจ ควรตรวจทันที';
+  if(p.days<0) return `เกินกำหนด ${-p.days} วัน (ครบ ${fmtD(p.due)})`;
+  if(p.days===0) return 'ครบกำหนดวันนี้';
+  return `ครบกำหนด ${fmtD(p.due)} · อีก ${p.days} วัน`;
+}
+const byUrgency=(a,b)=>RANK[a.p.status]-RANK[b.p.status]||((a.p.days??-999)-(b.p.days??-999));
+const insTime=i=>tsDate(i.createdAt)||tsDate(i.clientTime);
+function clearStationParam(){ try{ const u=new URL(location.href); if(u.searchParams.has('station')){ u.searchParams.delete('station'); history.replaceState(null,'',u); } }catch(e){} }
+
+const DATA={stations:[],ins:[],loaded:false,loading:null,err:false};
+async function loadData(force){
+  if(!CURRENT_USER) return;
+  if(DATA.loading) return DATA.loading;
+  if(DATA.loaded && !force) return;
+  DATA.loading=(async()=>{
+    try{
+      const site=CURRENT_USER.site;
+      const jobs=[
+        getDocs(site?query(collection(db,'stations'),where('site','==',site)):collection(db,'stations')),
+        loadMyHistory(),
+        getDocs(query(collection(db,'stations'),where('assignedTo','==',CURRENT_USER.id)))
+      ];
+      const [st,ins,asg]=await Promise.all(jobs);
+      const map=new Map();
+      [...st.docs,...asg.docs].forEach(d=>map.set(d.id,{id:d.id,...d.data()}));
+      DATA.stations=[...map.values()];
+      DATA.ins=ins.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(insTime(b)||0)-(insTime(a)||0));
+      DATA.loaded=true; DATA.err=false;
+    }catch(e){ console.error('load',e); DATA.err=true; }
+    finally{ DATA.loading=null; }
+  })();
+  return DATA.loading;
+}
+const HIST_LIMIT=150;   // ประวัติของผู้ตรวจ: โหลดล่าสุดไม่เกินเท่านี้ (ลดการอ่าน Firestore)
+async function loadMyHistory(){
+  const col=collection(db,'inspections'), me=where('inspectorId','==',CURRENT_USER.id);
+  try{ return await getDocs(query(col,me,orderBy('createdAt','desc'),limit(HIST_LIMIT))); }
+  catch(e){
+    // ยังไม่ได้สร้าง composite index (inspectorId ↑, createdAt ↓) → ใช้แบบเดิมไปก่อน ลิงก์สร้าง index อยู่ใน e.message
+    console.warn('FHS: สร้าง Firestore index เพื่อให้โหลดเร็วขึ้น →', e && e.message);
+    return getDocs(query(col,me));
+  }
+}
+function patchAfterSubmit(insp,id,result){
+  if(!DATA.loaded) return;
+  const now=new Date();
+  DATA.ins.unshift({...insp,id,createdAt:now,serverTimestamp:now});
+  const st=DATA.stations.find(x=>x.id===insp.stationId); if(st){ st.lastInspectionAt=now; st.lastResult=result; }
+  DATA.stale=true;     // รีเฟรชเบื้องหลังรอบหน้า โดยไม่ทำให้หน้าจอรอ
+}
+const withPlan=list=>list.map(s=>({s,p:planInfo(s)}));
+function myStations(){
+  const mine=DATA.stations.filter(s=>s.assignedTo===CURRENT_USER.id);
+  return {list:mine.length?mine:DATA.stations, assigned:mine.length>0};
+}
+function loadingOr(el,emptyMsg){
+  if(DATA.err){ el.innerHTML='<div class="empty">โหลดข้อมูลไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วเปิดหน้านี้อีกครั้ง</div>'; return true; }
+  if(!DATA.loaded){ el.innerHTML='<div class="empty"><div class="spinner dark" style="margin:0 auto 10px"></div>กำลังโหลด…</div>'; return true; }
+  return false;
+}
+
+/* ---- cards ---- */
+function stationHCard(s,p,hot){
+  const flagC=hot?'#fff':ST_COLOR[p.status];
+  return `<div class="st-card ${hot?'hot':''}" data-go="${esc(s.id)}" role="button" tabindex="0">
+    <div class="row1">
+      <div class="logo-circle" style="width:42px;height:42px"><svg class="ic" style="width:22px;height:22px;color:var(--red)"><use href="#i-fire"/></svg></div>
+      <div style="min-width:0"><div class="nm">${esc(s.name||s.id)}</div><div class="sub">${esc(s.site||'')}${s.location?' · '+esc(s.location):''}</div></div>
+      <span class="flag" title="${ST_LABEL[p.status]}"><svg class="ic" style="width:17px;height:17px;color:${flagC};fill:${flagC}"><use href="#i-flag"/></svg></span>
+    </div>
+    <div class="id">${esc(s.id)}</div>
+    <div class="due">${esc(dueText(p))}</div>
+    <div class="foot">${statusTag(p)}<span class="go">ตรวจ <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
+  </div>`;
+}
+function stationLCard(s,p){
+  return `<div class="lcard" data-go="${esc(s.id)}" role="button" tabindex="0">
+    <div class="top">
+      <div class="logo-circle" style="width:42px;height:42px"><svg class="ic" style="width:22px;height:22px;color:var(--red)"><use href="#i-fire"/></svg></div>
+      <div class="t"><b>${esc(s.name||s.id)}</b><small><svg class="ic" style="width:14px;height:14px"><use href="#i-pin"/></svg>${esc(s.site||'-')}${s.location?' · '+esc(s.location):''}</small></div>
+      <span class="flag"><svg class="ic" style="width:17px;height:17px;color:${ST_COLOR[p.status]};fill:${ST_COLOR[p.status]}"><use href="#i-flag"/></svg></span>
+    </div>
+    <div class="mid">
+      <div class="t"><h3>${esc(s.id)}</h3><p>${esc(dueText(p))}</p></div>
+      <span class="tag">ทุก ${p.freq} วัน</span>${statusTag(p)}
+    </div>
+    <div class="bar"><span class="hint" style="margin:0 0 0 6px">${p.last?'ตรวจล่าสุด '+esc(fmtD(p.last)):'ยังไม่มีประวัติ'}${s.assignedToName?' · '+esc(s.assignedToName):''}</span><span class="go">ตรวจ <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
+  </div>`;
+}
+function historyCard(i){
+  const res=i.result==='pass'?['green','ผ่าน']:i.result==='needs_repair'?['red','มีของหาย']:['red','ไม่ผ่าน'];
+  const ph=(i.photos||[]);
+  const th=ph.slice(0,3).map(x=>`<img src="${esc(thumb(x.url,80))}" alt="" loading="lazy">`).join('')+(ph.length>3?`<span class="more">+${ph.length-3}</span>`:'');
+  const miss=(i.missingItems||[]).length;
+  return `<div class="lcard" data-go="${esc(i.stationId)}" role="button" tabindex="0">
+    <div class="top">
+      <div class="logo-circle" style="width:42px;height:42px"><svg class="ic" style="width:22px;height:22px;color:var(--red)"><use href="#i-fire"/></svg></div>
+      <div class="t"><b>${esc(i.stationName||i.stationId)}</b><small><svg class="ic" style="width:14px;height:14px"><use href="#i-calendar"/></svg>${esc(fmtDT(insTime(i)))}</small></div>
+      <span class="tag ${res[0]}">${res[1]}</span>
+    </div>
+    <div class="mid">
+      <div class="t"><h3>${esc(i.stationId)}</h3><p>${miss?`อุปกรณ์หาย ${miss} ชิ้น · เปิดเคส CCTV แล้ว`:'อุปกรณ์ครบ'}${i.sealNumber?' · ซีล '+esc(i.sealNumber):''}</p></div>
+      ${i.pressureValue!=null?`<span class="tag">${esc(i.pressureValue)} bar</span>`:''}
+    </div>
+    <div class="bar"><span class="thumbs">${th||'<span class="hint" style="margin:0 0 0 6px">ไม่มีรูป</span>'}</span><span class="go">ตรวจซ้ำ <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
+  </div>`;
+}
+function bindGo(root){ root.querySelectorAll('[data-go]').forEach(el=>{ const go=()=>goToStation(el.dataset.go); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } }; }); }
+function chipsHTML(defs,cur){ return defs.map(([v,l,n])=>`<button type="button" class="chip ${v===cur?'on':''}" data-v="${v}" aria-pressed="${v===cur}">${l}${n!=null?` <span class="n">${n}</span>`:''}</button>`).join(''); }
+
+/* ---- home ---- */
+let homeFilter='all';
+function renderHome(){
+  if(!CURRENT_USER) return;
+  renderWho();
+  const {list,assigned}=myStations();
+  $('myTitle').textContent=assigned?'งานของฉัน':`สถานีในไซต์${CURRENT_USER.site?' '+CURRENT_USER.site:''}`;
+  if(loadingOr($('myStations'))){ $('homeRecent').innerHTML=''; $('remTitle').textContent=DATA.err?'โหลดงานไม่ได้':'กำลังโหลดงาน…'; $('remSub').innerHTML='&nbsp;'; $('remDigits').innerHTML=''; $('homeChips').innerHTML=''; return; }
+  const all=withPlan(list).sort(byUrgency);
+  const cnt=k=>all.filter(x=>x.p.status===k).length;
+  $('homeChips').innerHTML=chipsHTML([['all','ทั้งหมด',all.length],['overdue','เกินกำหนด',cnt('overdue')],['soon','ใกล้ครบ',cnt('soon')],['ok','ปกติ',cnt('ok')],['never','ยังไม่เคยตรวจ',cnt('never')]],homeFilter);
+  $('homeChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ homeFilter=c.dataset.v; renderHome(); });
+  $('bellDot').hidden=!cnt('overdue');
+  // reminder = most urgent station
+  const nx=all[0];
+  if(!nx){ $('remTitle').textContent='ยังไม่มีสถานีในความรับผิดชอบ'; $('remSub').textContent='สแกน QR ที่สถานีเพื่อเริ่มตรวจ'; $('remDigits').innerHTML=''; $('remind').onclick=null; }
+  else{
+    $('remTitle').textContent=nx.p.status==='overdue'?'ถึงเวลาตรวจแล้ว':'สถานีถัดไปที่ต้องตรวจ';
+    $('remSub').textContent=`${nx.s.id} · ${nx.s.name||''}`;
+    const dg=$('remDigits');
+    if(nx.p.status==='never'){ dg.className='digits over'; dg.innerHTML='<em>ยังไม่เคยตรวจ</em>'; }
+    else{ const n=Math.abs(nx.p.days); dg.className='digits'+(nx.p.days<0?' over':'');
+      dg.innerHTML=String(Math.min(n,99)).padStart(2,'0').split('').map(c=>`<i>${c}</i>`).join('')+`<em>${nx.p.days<0?'วันเกิน':'วัน'}</em>`; }
+    $('remind').querySelector('.remind-row').onclick=()=>goToStation(nx.s.id);
+    $('remind').querySelector('.remind-row').style.cursor='pointer';
+  }
+  const shown=all.filter(x=>homeFilter==='all'||x.p.status===homeFilter).slice(0,10);
+  $('myStations').innerHTML=shown.length?shown.map((x,k)=>stationHCard(x.s,x.p,k===0)).join(''):'<div class="empty" style="flex:1">ไม่มีสถานีในกลุ่มนี้</div>';
+  bindGo($('myStations'));
+  const rec=DATA.ins.slice(0,3);
+  $('homeRecent').innerHTML=rec.length?rec.map(historyCard).join(''):'<div class="empty">ยังไม่มีประวัติการตรวจ กดปุ่มสแกนด้านล่างเพื่อเริ่มตรวจสถานีแรก</div>';
+  bindGo($('homeRecent'));
+}
+
+/* ---- stations ---- */
+let stScope='mine', stFilter='all';
+function renderStations(){
+  if(!CURRENT_USER) return;
+  const el=$('stList');
+  const {list,assigned}=myStations();
+  $('stScope').querySelector('[data-v="mine"]').textContent=assigned?'งานของฉัน':'สถานีในไซต์';
+  if(loadingOr(el)){ $('stChips').innerHTML=''; $('stCount').textContent=''; return; }
+  const base=withPlan(stScope==='mine'?list:DATA.stations);
+  const q=$('stSearch').value.trim().toLowerCase();
+  const searched=base.filter(x=>!q||`${x.s.id} ${x.s.name||''} ${x.s.location||''}`.toLowerCase().includes(q));
+  const cnt=k=>searched.filter(x=>x.p.status===k).length;
+  $('stChips').innerHTML=chipsHTML([['all','ทั้งหมด',searched.length],['overdue','เกินกำหนด',cnt('overdue')],['soon','ใกล้ครบ',cnt('soon')],['never','ยังไม่เคยตรวจ',cnt('never')],['ok','ปกติ',cnt('ok')]],stFilter);
+  $('stChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ stFilter=c.dataset.v; renderStations(); });
+  let rows=searched.filter(x=>stFilter==='all'||x.p.status===stFilter);
+  const sort=$('stSort').value;
+  rows.sort(sort==='name'?(a,b)=>a.s.id.localeCompare(b.s.id):sort==='last'?(a,b)=>(b.p.last||0)-(a.p.last||0):byUrgency);
+  $('stCount').textContent=`พบ ${rows.length} สถานี`;
+  el.innerHTML=rows.length?rows.map(x=>stationLCard(x.s,x.p)).join(''):'<div class="empty">ไม่พบสถานีที่ตรงกับคำค้น</div>';
+  bindGo(el);
+}
+
+/* ---- history ---- */
+let hiFilter='all';
+function renderHistory(){
+  if(!CURRENT_USER) return;
+  const el=$('hiList');
+  if(loadingOr(el)){ $('hiChips').innerHTML=''; $('hiCount').textContent=''; return; }
+  const all=DATA.ins;
+  const f={all:()=>true,pass:i=>i.result==='pass',fail:i=>i.result!=='pass',missing:i=>(i.missingItems||[]).length>0};
+  $('hiChips').innerHTML=chipsHTML([['all','ทั้งหมด',all.length],['pass','ผ่าน',all.filter(f.pass).length],['fail','ไม่ผ่าน',all.filter(f.fail).length],['missing','มีของหาย',all.filter(f.missing).length]],hiFilter);
+  $('hiChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ hiFilter=c.dataset.v; renderHistory(); });
+  const rows=all.filter(f[hiFilter]);
+  $('hiCount').textContent=`${rows.length} รายการ`;
+  el.innerHTML=rows.length?rows.slice(0,60).map(historyCard).join('')+(rows.length>60?'<div class="empty">แสดง 60 รายการล่าสุด</div>':''):'<div class="empty">ยังไม่มีรายการในกลุ่มนี้</div>';
+  bindGo(el);
+}
+
+/* ---- profile ---- */
+function renderProfile(){
+  if(!CURRENT_USER) return;
+  renderWho();
+  if(!DATA.loaded){ return; }
+  const now=new Date(); const m0=new Date(now.getFullYear(),now.getMonth(),1);
+  const month=DATA.ins.filter(i=>(insTime(i)||0)>=m0).length;
+  const pass=DATA.ins.filter(i=>i.result==='pass').length;
+  $('pfMonth').textContent=month;
+  $('pfRate').textContent=DATA.ins.length?Math.round(pass/DATA.ins.length*100)+'%':'–';
+  $('pfMine').textContent=DATA.stations.filter(s=>s.assignedTo===CURRENT_USER.id).length;
+}
+
+/* ---- navigation ---- */
+const RENDER={home:renderHome,stations:renderStations,history:renderHistory,profile:renderProfile,scan:()=>{}};
+const SCREEN={home:'scrHome',stations:'scrStations',scan:'scrScan',history:'scrHistory',profile:'scrProfile'};
+let curTab='home';
+function navTo(tab,opt={}){
+  if(!CURRENT_USER){ show('scrLogin'); return; }
+  curTab=tab; show(SCREEN[tab]); RENDER[tab]();
+  if(tab==='scan' && !opt.noAuto) startScan();
+  const rerender=()=>{ if(curTab===tab && $(SCREEN[tab]).classList.contains('on')) RENDER[tab](); };
+  if(tab!=='scan'){
+    if(DATA.stale && DATA.loaded){ DATA.stale=false; loadData(true).then(rerender); }
+    else loadData().then(()=>{ rerender(); setTimeout(()=>loadQrLib().catch(()=>{}),2500); });   // เตรียมตัวสแกนไว้ล่วงหน้า
+  }
+}
+document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{ CURRENT_STATION=null; navTo(b.dataset.nav); }));
+$('homeBell').addEventListener('click',()=>{ stFilter='overdue'; stScope='mine'; $('stScope').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v==='mine')); navTo('stations'); });
+const homeGo=()=>{ const v=$('homeStation').value.trim().toUpperCase(); if(v) goToStation(v); };
+$('homeGo').addEventListener('click',homeGo);
+$('homeStation').addEventListener('keydown',e=>{ if(e.key==='Enter') homeGo(); });
+$('stScope').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ stScope=b.dataset.v; $('stScope').querySelectorAll('button').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b?'true':'false'); }); renderStations(); }));
+$('stSearch').addEventListener('input',()=>renderStations());
+$('stSort').addEventListener('change',()=>renderStations());
+
+/* ---- slide to submit ---- */
+function initSlide(){
+  const track=$('slide'), th=$('btnSubmit'); if(!track||!th) return;
+  let x0=0, dx=0, drag=false, moved=false;
+  const max=()=>track.clientWidth-th.offsetWidth-12;
+  const setX=v=>{ th.style.transform=`translateX(${v}px)`; };
+  const reset=()=>{ th.classList.remove('drag'); setX(0); };
+  const fire=async()=>{
+    setX(max()); await submitInspection();
+    if(!submitting) reset();
+  };
+  th.addEventListener('pointerdown',e=>{ if(submitting) return; drag=true; moved=false; x0=e.clientX; dx=0; th.classList.add('drag'); th.setPointerCapture(e.pointerId); });
+  th.addEventListener('pointermove',e=>{ if(!drag) return; dx=Math.max(0,Math.min(max(),e.clientX-x0)); if(dx>6) moved=true; setX(dx); });
+  const end=()=>{ if(!drag) return; drag=false; th.classList.remove('drag');
+    if(dx>=max()*0.85) fire();
+    else{ reset(); if(!moved) toast('เลื่อนปุ่มไปทางขวาจนสุดเพื่อบันทึกผล'); } };
+  th.addEventListener('pointerup',end); th.addEventListener('pointercancel',end);
+  th.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&!submitting){ e.preventDefault(); fire(); } });
+  th.addEventListener('click',e=>e.preventDefault());
 }
 
 /* ============ BOOT ============ */
@@ -962,7 +1535,8 @@ $('btnManualGo').addEventListener('click',()=>goToStation($('manualStation').val
 $('manualStation').addEventListener('keydown',e=>{ if(e.key==='Enter')$('btnManualGo').click(); });
 $('btnLogin').addEventListener('click',doLogin);
 $('loginPw').addEventListener('keydown',e=>{ if(e.key==='Enter')doLogin(); });
-$('btnScanNext').addEventListener('click',()=>location.href=location.pathname);
+$('btnScanNext').addEventListener('click',()=>{ CURRENT_STATION=null; navTo('scan'); });
+$('btnGoHome').addEventListener('click',()=>{ CURRENT_STATION=null; navTo('home'); });
 $('btnLogout').addEventListener('click',logout);
 
 /* ===== NFC (J2) — Chrome Android เท่านั้น ===== */
@@ -995,7 +1569,8 @@ window.addEventListener('unhandledrejection',e=>{ console.error(e.reason); });
   const saved=getSavedUser(); if(saved){ CURRENT_USER=saved; renderWho(); }
   const sid=new URLSearchParams(location.search).get('station');
   if(sid){ goToStation(sid.toUpperCase()); }
-  else{ show('scrScan'); }
+  else if(CURRENT_USER){ navTo('home'); }
+  else{ show('scrLogin'); }
 })();
 </script>
 <!-- รูปตัวอย่างอุปกรณ์ (B5/B6) — ผู้ตรวจกดดูเพื่อเทียบว่าอุปกรณ์ถูกต้องไหม -->
