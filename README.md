@@ -116,7 +116,7 @@ exit code ของ `scripts/send-weekly.mjs`: `0` = ส่งครบทุก
   รหัสผ่าน, private token — ถ้าต้องใช้ ให้ย้ายไป Cloud Function / server
 - `scripts/check.mjs` จะสแกนหาความลับที่หลุดเป็นด่านสุดท้าย
 - รหัสผ่านผู้ใช้เก็บเป็น `SHA-256(salt + password)` ใน Firestore ไม่เก็บ plaintext
-- ทุกหน้าล็อกอินผ่าน `signIn()` ใน `src/shared.js` ตัวเดียว: บัญชีถูกระงับ, ล็อกชั่วคราวเมื่อรหัสผิดติดกัน
+- หน้าแอปที่ต้องล็อกอิน (ตรวจ, Dashboard, รายงาน, Admin) ใช้ `signIn()` ใน `src/shared.js` ตัวเดียว: บัญชีถูกระงับ, ล็อกชั่วคราวเมื่อรหัสผิดติดกัน
   (`RULES.maxLoginFails` ครั้ง → `RULES.lockMinutes` นาที) และ role ที่หน้านั้นอนุญาต
   (หน้าตรวจ: inspector/admin · Dashboard/รายงาน: admin/viewer · Admin: admin) — viewer แก้ข้อมูลไม่ได้
 - session ของ admin ถูกตรวจกับ Firestore ซ้ำทุกครั้งที่เปิดหน้า ถ้าถูกถอดสิทธิ์จะเข้าไม่ได้อีก

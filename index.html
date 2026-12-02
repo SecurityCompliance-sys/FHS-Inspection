@@ -625,8 +625,22 @@ async function logout(){
   await wipeLocalData(db);
   location.href = location.pathname;
 }
-/* login ค้างไว้ 12 ชม. (localStorage) — ไม่หลุดแม้มือถือปิดเบราว์เซอร์ตอนเปิดกล้อง */
-const LOGIN_TTL_MS = 12*3600*1000;
+/* login ค้างไว้ RULES.loginTtlHours ชม. (localStorage) — ไม่หลุดแม้มือถือปิดเบราว์เซอร์ตอนเปิดกล้อง
+ * แต่ตรวจกับ Firestore ซ้ำทุกครั้งที่เปิดแอป (verifySavedUser) — ถูกระงับ/เปลี่ยน role = หลุดทันที */
+const LOGIN_TTL_MS = RULES.loginTtlHours*3600*1000;
+let SESSION_OK = Promise.resolve(true);   // ผลตรวจ session ที่จำไว้กับ Firestore — การบันทึกผลรอค่านี้ก่อน
+function verifySavedUser(u){
+  SESSION_OK = getDoc(doc(udb,'users',u.id)).then(snap=>{
+    const x = snap.exists() ? snap.data() : null;
+    if(x && x.active!==false && INSPECT_ROLES.includes(x.role||'inspector')){
+      CURRENT_USER = { id:u.id, name:x.name||u.id, role:x.role||'inspector', site:x.site||'' };
+      saveUser(CURRENT_USER); renderWho(); return true;
+    }
+    clearUser(); CURRENT_USER=null; show('scrLogin');
+    $('loginAlert').innerHTML='<div class="alert warn">บัญชีนี้ถูกระงับหรือไม่มีสิทธิ์ส่งผลตรวจแล้ว — กรุณาติดต่อผู้ดูแลระบบ</div>';
+    return false;
+  }).catch(()=>true);   // ออฟไลน์: ใช้ session เดิมไปก่อน (ผ่านการตรวจ role ตอนอ่านจากเครื่องแล้ว)
+}
 function saveUser(u){ try{ localStorage.setItem('fhs_user', JSON.stringify({u, exp:Date.now()+LOGIN_TTL_MS})); }catch(e){} try{ sessionStorage.setItem('fhs_user', JSON.stringify(u)); }catch(e){} }
 function getSavedUser(){
   try{ const o=JSON.parse(localStorage.getItem('fhs_user')||'null'); if(o&&o.u&&o.exp>Date.now()) return o.u; if(o) localStorage.removeItem('fhs_user'); }catch(e){}
@@ -661,7 +675,7 @@ function captureGPS(){
 }
 
 /* ============ RENDER INSPECTION FORM ============ */
-function enterInspection(){
+async function enterInspection(){
   const s = CURRENT_STATION;
   Object.keys(clState).forEach(k=>delete clState[k]);
   Object.keys(eqState).forEach(k=>delete eqState[k]);
@@ -839,8 +853,9 @@ function enterInspection(){
   show('scrInspect');
   initSignature();            // ต้องทำหลัง show — ถ้าจอยังซ่อน canvas จะกว้าง 0px และลายเซ็นไม่ถูกบันทึก
   captureGPS();
-  const d=loadDraft(s.id);
+  let d=loadDraft(s.id);
   SUBMIT_ID=null;
+  if(d?.submitId && await alreadySaved(d.submitId)){ clearDraft(s.id); d=null; toast('ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว'); }
   if(d && (!d.user || d.user===CURRENT_USER?.id)) restoreDraft(d);
 }
 
@@ -863,6 +878,11 @@ function saveDraft(now){
 function loadDraft(sid){
   try{ const d=JSON.parse(localStorage.getItem(draftKey(sid))||'null'); if(!d) return null;
     if(Date.now()-d.ts>DRAFT_TTL_MS){ clearDraft(sid); return null; } return d; }catch(e){ return null; }
+}
+/** ผลตรวจ id นี้มีแล้ว (บนเซิร์ฟเวอร์ หรือในคิวในเครื่อง)? — ตอบไม่ได้ใน 2.5 วิ = ถือว่ายังไม่มี */
+async function alreadySaved(id){
+  try{ return await Promise.race([getDoc(doc(db,'inspections',id)).then(x=>x.exists()), new Promise(r=>setTimeout(()=>r(false),2500))]); }
+  catch(e){ return false; }
 }
 function clearDraft(sid){ clearTimeout(_draftTimer); try{ localStorage.removeItem(draftKey(sid)); }catch(e){} }
 function restoreDraft(d){
@@ -1113,6 +1133,7 @@ async function submitInspection(){
 
   submitting=true;
   const btn=$('btnSubmit'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>กำลังบันทึก';
+  if(!(await SESSION_OK)){ submitting=false; return; }   // session ถูกยกเลิก → verifySavedUser พาไปหน้า login แล้ว
 
   try{
     // collect checklist notes
@@ -1180,9 +1201,15 @@ async function submitInspection(){
     const commit=batch.commit();
     let queued=!navigator.onLine;
     if(!queued) queued=await Promise.race([commit.then(()=>false), new Promise(r=>setTimeout(()=>r(true),SUBMIT_WAIT_MS))]);
-    if(queued) commit.catch(e=>console.error('[submit] queued write rejected',e));
-
-    clearDraft(CURRENT_STATION.id);
+    const sid=CURRENT_STATION.id;
+    if(queued){
+      // ยังไม่ยืนยันจากเซิร์ฟเวอร์ → เก็บ draft (มี submitId) ไว้จนกว่าจะส่งสำเร็จจริง
+      // ถ้าเครื่องไม่มี cache ถาวร (บาง in-app browser) แล้วรีโหลด ข้อมูลยังอยู่ใน draft ส่งซ้ำได้โดยไม่เกิดรายการซ้ำ
+      commit.then(()=>clearDraft(sid)).catch(e=>{
+        console.error('[submit] queued write rejected',e);
+        toast('ส่งผลตรวจที่ค้างไว้ไม่สำเร็จ — เปิดสถานี '+sid+' อีกครั้งแล้วกดบันทึกใหม่ (ข้อมูลยังอยู่)', true, 9000);
+      });
+    } else clearDraft(sid);
     SUBMIT_ID=null;
     patchAfterSubmit(insp, insId, result);
     renderSuccess(insId, result, missingItems, queued);
@@ -1606,7 +1633,9 @@ window.addEventListener('unhandledrejection',e=>{ console.error(e.reason); });
   const ua=navigator.userAgent||'';
   if(/\bLine\//i.test(ua)){ const u=new URL(location.href); if(!u.searchParams.has('openExternalBrowser')){ u.searchParams.set('openExternalBrowser','1'); location.replace(u); return; } }
   if(/FBAN|FBAV|Instagram/i.test(ua)){ setTimeout(()=>toast('แนะนำให้เปิดลิงก์นี้ใน Chrome/Safari (เมนู ⋮ → เปิดในเบราว์เซอร์) เพื่อให้ถ่ายรูปได้เสถียร',true),800); }
-  const saved=getSavedUser(); if(saved){ CURRENT_USER=saved; renderWho(); }
+  const saved=getSavedUser();
+  if(saved && INSPECT_ROLES.includes(saved.role||'inspector')){ CURRENT_USER=saved; renderWho(); verifySavedUser(saved); }
+  else if(saved){ clearUser(); }   // session เก่าของ viewer (ก่อนจำกัดสิทธิ์) ใช้ส่งผลตรวจไม่ได้
   const sid=new URLSearchParams(location.search).get('station');
   if(sid){ goToStation(sid.toUpperCase()); }
   else if(CURRENT_USER){ navTo('home'); }

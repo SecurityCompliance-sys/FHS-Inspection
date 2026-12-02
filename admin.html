@@ -441,7 +441,7 @@ tr:hover td{background:#F5FAFE}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { doc, getDoc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, collection, getDocs, getCountFromServer, serverTimestamp }
+import { doc, getDoc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, collection, getDocs, getCountFromServer, runTransaction, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ====== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ====== */
@@ -570,8 +570,19 @@ async function seedAdmin(){
   const pw=prompt(LANG==='en'?'Set password (at least 8 characters):':'ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร):'); if(!pw)return;
   if(pw.length<8){ alert(LANG==='en'?'Password must be at least 8 characters':'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); return; }
   if(await usersExist()){ alert(LANG==='en'?'Users already exist — please sign in':'มีผู้ใช้ในระบบแล้ว — โปรดเข้าสู่ระบบ'); return; }
-  const salt=randSalt();
-  await setDoc(doc(udb,'users',id.trim().toUpperCase()),{userId:id.trim().toUpperCase(),name,passwordHash:await sha256(salt+pw),salt,role:'admin',site:'',active:true,failedAttempts:0,lockedUntil:null,createdAt:serverTimestamp()});
+  const salt=randSalt(), uid=id.trim().toUpperCase(), hash=await sha256(salt+pw);
+  // ใช้เอกสาร settings/bootstrap เป็นตัวล็อก: transaction ทำให้สองแท็บที่กดพร้อมกันสร้างได้แค่คนเดียว
+  try{
+    await runTransaction(udb, async tx=>{
+      const lock=doc(udb,'settings','bootstrap');
+      if((await tx.get(lock)).exists()) throw new Error('bootstrap-done');
+      tx.set(lock,{firstAdmin:uid,at:serverTimestamp()});
+      tx.set(doc(udb,'users',uid),{userId:uid,name,passwordHash:hash,salt,role:'admin',site:'',active:true,failedAttempts:0,lockedUntil:null,createdAt:serverTimestamp()});
+    });
+  }catch(e){
+    alert(e.message==='bootstrap-done'?(LANG==='en'?'The first admin was already created — please sign in':'สร้าง admin คนแรกไปแล้ว — โปรดเข้าสู่ระบบ'):(LANG==='en'?'Could not create the admin: ':'สร้าง admin ไม่สำเร็จ: ')+e.message);
+    return;
+  }
   alert(LANG==='en'?'Admin created! You can now sign in.':'สร้าง admin สำเร็จ! เข้าสู่ระบบได้เลย');
   $('seedRow').style.display='none';
 }

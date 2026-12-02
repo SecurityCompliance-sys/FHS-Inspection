@@ -54,9 +54,6 @@ jobs:
       FHS_WEEK: ${{ github.event.inputs.week || '1' }}
       FHS_NOTIFY_TO: ${{ github.event.inputs.notify || 'Jakkaphan_boonnarangsri@bevchain.co.th' }}
       FHS_DRYRUN: ${{ github.event.inputs.dryrun == 'true' && '1' || '0' }}
-      # บัญชีบอทสำหรับล็อกอินก่อนส่งรายงาน (role viewer) — ตั้งใน Settings → Secrets → Actions
-      FHS_BOT_ID: ${{ secrets.FHS_BOT_ID }}
-      FHS_BOT_PASSWORD: ${{ secrets.FHS_BOT_PASSWORD }}
 
     steps:
       - name: Checkout
@@ -95,6 +92,10 @@ jobs:
 
       - name: Run auto-send
         id: run
+        # รหัสบัญชีบอทให้เฉพาะขั้นนี้ (ไม่ให้ขั้นติดตั้ง dependency เห็น) — ตั้งใน Settings → Secrets → Actions
+        env:
+          FHS_BOT_ID: ${{ secrets.FHS_BOT_ID }}
+          FHS_BOT_PASSWORD: ${{ secrets.FHS_BOT_PASSWORD }}
         run: node scripts/send-weekly.mjs
 
       - name: Upload debug artifacts

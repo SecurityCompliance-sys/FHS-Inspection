@@ -5,7 +5,7 @@
  * รวมมาไว้ที่เดียวเพื่อให้แก้บั๊กครั้งเดียวมีผลทั้งระบบ
  * ==========================================================================*/
 
-import { doc, getDoc, getDocs, getDocsFromCache, getFirestore, initializeFirestore, updateDoc, Timestamp,
+import { doc, getDoc, getDocs, getDocsFromCache, getFirestore, initializeFirestore, updateDoc, Timestamp, runTransaction,
          persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
          waitForPendingWrites } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -223,11 +223,22 @@ export async function signIn(udb, id, pw, roles, TL = (en, th) => th) {
 
   if ((await sha256((u.salt || "") + pw)) !== u.passwordHash) {
     const max = RULES.maxLoginFails, lockMin = RULES.lockMinutes;
-    const fails = (u.failedAttempts || 0) + 1;
-    const locked = fails >= max;
-    await updateDoc(ref, locked
-      ? { failedAttempts: 0, lockedUntil: Timestamp.fromMillis(Date.now() + lockMin * 60000) }
-      : { failedAttempts: fails }).catch(() => {});
+    // นับใน transaction — กดพร้อมกันหลายเครื่อง/หลายแท็บก็นับครบ ไม่เขียนทับกัน
+    let fails = 0, locked = false;
+    try {
+      await runTransaction(udb, async (tx) => {
+        const cur = (await tx.get(ref)).data() || {};
+        fails = (cur.failedAttempts || 0) + 1;
+        locked = fails >= max;
+        tx.update(ref, locked
+          ? { failedAttempts: 0, lockedUntil: Timestamp.fromMillis(Date.now() + lockMin * 60000) }
+          : { failedAttempts: fails });
+      });
+    } catch {
+      // นับไม่สำเร็จ = ไม่ยอมให้เดาต่อแบบไม่ถูกนับ (fail closed)
+      throw new Error(TL("Could not record the failed attempt — check your connection and try again",
+                         "บันทึกการกรอกรหัสผิดไม่สำเร็จ — ตรวจสอบสัญญาณแล้วลองใหม่"));
+    }
     throw new Error(locked
       ? TL(`Too many wrong passwords — account locked for ${lockMin} min`, `รหัสผ่านผิดเกินกำหนด บัญชีถูกล็อก ${lockMin} นาที`)
       : TL(`Wrong password (${max - fails} attempts left)`, `รหัสผ่านไม่ถูกต้อง (เหลือ ${max - fails} ครั้ง)`));
