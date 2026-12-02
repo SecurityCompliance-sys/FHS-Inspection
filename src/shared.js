@@ -335,6 +335,8 @@ export const $ = (id) => document.getElementById(id);
  * modal = element ใดก็ได้ที่แสดงด้วย class "on" (เช่น .modal, #camModal)
  * -------------------------------------------------------------------------*/
 const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+/** ปุ่ม/ช่องที่โฟกัสได้และมองเห็นอยู่จริง (ข้ามตัวที่ display:none เช่นปุ่มไฟฉายบนเครื่องที่ไม่มีไฟ) */
+const focusables = (m) => [...m.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
 const modalStack = [];
 const asEl = (x) => (typeof x === "string" ? document.getElementById(x) : x);
 
@@ -345,8 +347,7 @@ export function openModal(target, opts = {}) {
   if (!modalStack.some((x) => x.m === m)) modalStack.push({ m, back: document.activeElement, onClose: opts.onClose });
   m.classList.add("on");
   m.setAttribute("aria-hidden", "false");
-  const f = (opts.focus && m.querySelector(opts.focus)) || m.querySelector(FOCUSABLE);
-  if (f) setTimeout(() => f.focus(), 30);
+  setTimeout(() => { const f = (opts.focus && m.querySelector(opts.focus)) || focusables(m)[0]; if (f) f.focus(); }, 30);
 }
 
 export function closeModal(target) {
@@ -371,12 +372,18 @@ function wireModals() {
     if (t && e.target === t.m && t.m.dataset.backdrop !== "off") closeModal(t.m);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    const t = top(); if (t) { e.preventDefault(); closeModal(t.m); }
+    const t = top(); if (!t) return;
+    if (e.key === "Escape") { e.preventDefault(); closeModal(t.m); return; }
+    if (e.key !== "Tab") return;
+    // วน Tab / Shift+Tab อยู่ภายใน modal
+    const list = focusables(t.m); if (!list.length) { e.preventDefault(); return; }
+    const first = list[0], last = list[list.length - 1], a = document.activeElement;
+    if (e.shiftKey && (a === first || !t.m.contains(a))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (a === last || !t.m.contains(a))) { e.preventDefault(); first.focus(); }
   });
   document.addEventListener("focusin", (e) => {
     const t = top();
-    if (t && !t.m.contains(e.target)) { const f = t.m.querySelector(FOCUSABLE); if (f) f.focus(); }
+    if (t && !t.m.contains(e.target)) { const f = focusables(t.m)[0]; if (f) f.focus(); }
   });
 }
 

@@ -1078,17 +1078,23 @@ async function processPhoto(cell,makeBlob){
 
 /* ---- กล้องในหน้าเว็บ (ไม่ออกไปแอปกล้อง → เบราว์เซอร์ไม่ถูกปิด) ---- */
 let camStream=null, camShots=0, camTorchOn=false;
+let camOpenSeq=0;   // เพิ่มทุกครั้งที่เปิด/ปิดกล้อง — ผล getUserMedia ที่มาช้าหลังปิดไปแล้วจะถูกทิ้ง
 async function openCamera(){
   if(!navigator.mediaDevices?.getUserMedia){ return openNativeCamera(TL("This phone can't use the in-page camera — opening the camera app",'เครื่องนี้ไม่รองรับกล้องในเว็บ — ใช้แอปกล้องแทน')); }
   camShots=0; updateCamCount(); $('camMsg').textContent=TL('Opening camera…','กำลังเปิดกล้อง…'); $('camShot').disabled=true;
   openModal('camModal',{onClose:releaseCamera}); document.body.style.overflow='hidden'; document.body.classList.add('cam-on');
+  const seq=++camOpenSeq;
   try{
-    camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    // ผู้ใช้กด Esc/เสร็จ ระหว่างรออนุญาตกล้อง → ปิดสตรีมที่ได้มาทันที ไม่ผูกกับ modal ที่ปิดแล้ว
+    if(seq!==camOpenSeq){ stream.getTracks().forEach(t=>t.stop()); return; }
+    camStream=stream;
     const v=$('camVideo'); v.srcObject=camStream; await v.play().catch(()=>{});
     $('camMsg').textContent=''; $('camShot').disabled=false;
     const tr=camStream.getVideoTracks()[0]; const cap=tr.getCapabilities?tr.getCapabilities():{};
     $('camTorch').style.display=cap.torch?'inline-block':'none'; camTorchOn=false; $('camTorch').textContent=TL('🔦 Light','🔦 ไฟฉาย');
   }catch(err){
+    if(seq!==camOpenSeq) return;   // ปิดไปแล้วระหว่างรอ — ไม่ต้องเปิดแอปกล้องแทน
     console.error('cam',err); closeCamera();
     openNativeCamera(err?.name==='NotAllowedError'?TL('Camera permission denied — opening the camera app (or allow the camera in browser settings)','ไม่ได้รับอนุญาตใช้กล้อง — ใช้แอปกล้องแทน (หรืออนุญาตกล้องในการตั้งค่าเบราว์เซอร์)'):TL("Couldn't open the in-page camera — opening the camera app",'เปิดกล้องในเว็บไม่ได้ — ใช้แอปกล้องแทน'));
   }
@@ -1096,6 +1102,7 @@ async function openCamera(){
 /** ปิดกล้อง: ผ่าน closeModal (คืนโฟกัส) — Esc ก็มาทางนี้ผ่าน onClose */
 function closeCamera(){ closeModal('camModal'); releaseCamera(); }
 function releaseCamera(){
+  camOpenSeq++;
   if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
   const v=$('camVideo'); v.srcObject=null;
   document.body.style.overflow=''; document.body.classList.remove('cam-on');

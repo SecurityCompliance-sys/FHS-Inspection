@@ -162,7 +162,7 @@ body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
 .skip-link{position:absolute;left:-9999px;top:0;z-index:9999;background:var(--ink);color:#fff;padding:12px 18px;border-radius:0 0 12px 0;font-weight:600;text-decoration:none}
 .skip-link:focus{left:0}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--sky-deep);font-weight:600;cursor:pointer;text-decoration:underline}
-.topbar .right button{background:none;border:0;font:inherit;color:inherit;cursor:pointer}
+.topbar .right button{background:none;border:0;font:inherit;font-weight:600;color:inherit;cursor:pointer}
 #langBtn{border:1px solid var(--line);border-radius:999px;padding:0 12px;font-size:11px;font-weight:700}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
@@ -314,34 +314,34 @@ tr:hover td{background:#F5FAFE}
 
 <main class="wrap" id="mainContent">
   <div class="tabs" id="adminTabs" role="tablist" aria-label="Admin">
-    <button type="button" class="tab on" data-tab="stations" role="tab" aria-selected="true" aria-controls="page-stations" data-i18n="tab_stations">🏭 สถานี</button>
-    <button type="button" class="tab" data-tab="users" role="tab" aria-selected="false" aria-controls="page-users" tabindex="-1" data-i18n="tab_users">👤 ผู้ใช้</button>
-    <button type="button" class="tab" data-tab="cameras" role="tab" aria-selected="false" aria-controls="page-cameras" tabindex="-1" data-i18n="tab_cameras">🎥 กล้อง CCTV</button>
-    <button type="button" class="tab" data-tab="qr" role="tab" aria-selected="false" aria-controls="page-qr" tabindex="-1" data-i18n="tab_qr">⬛ QR &amp; พิมพ์</button>
-    <button type="button" class="tab" data-tab="data" role="tab" aria-selected="false" aria-controls="page-data" tabindex="-1" data-i18n="tab_data">🧹 ข้อมูล</button>
+    <button type="button" class="tab on" data-tab="stations" id="tab-stations" role="tab" aria-selected="true" aria-controls="page-stations" data-i18n="tab_stations">🏭 สถานี</button>
+    <button type="button" class="tab" data-tab="users" id="tab-users" role="tab" aria-selected="false" aria-controls="page-users" tabindex="-1" data-i18n="tab_users">👤 ผู้ใช้</button>
+    <button type="button" class="tab" data-tab="cameras" id="tab-cameras" role="tab" aria-selected="false" aria-controls="page-cameras" tabindex="-1" data-i18n="tab_cameras">🎥 กล้อง CCTV</button>
+    <button type="button" class="tab" data-tab="qr" id="tab-qr" role="tab" aria-selected="false" aria-controls="page-qr" tabindex="-1" data-i18n="tab_qr">⬛ QR &amp; พิมพ์</button>
+    <button type="button" class="tab" data-tab="data" id="tab-data" role="tab" aria-selected="false" aria-controls="page-data" tabindex="-1" data-i18n="tab_data">🧹 ข้อมูล</button>
   </div>
 
   <!-- STATIONS -->
-  <div class="page on" id="page-stations" role="tabpanel">
+  <div class="page on" id="page-stations" role="tabpanel" aria-labelledby="tab-stations">
     <div class="page-head"><h2 data-i18n="h_stations">สถานีหัวดับเพลิง</h2><button type="button" class="btn btn-primary" id="addStation" data-i18n="add_station">+ เพิ่มสถานี</button></div>
     <div class="card" id="stationList"><div class="empty" data-i18n="loading">กำลังโหลด…</div></div>
   </div>
 
   <!-- USERS -->
-  <div class="page" id="page-users" role="tabpanel">
+  <div class="page" id="page-users" role="tabpanel" aria-labelledby="tab-users">
     <div class="page-head"><h2 data-i18n="h_users">ผู้ใช้งาน</h2><button type="button" class="btn btn-primary" id="addUser" data-i18n="add_user">+ เพิ่มผู้ใช้</button></div>
     <div class="card" id="userList"><div class="empty" data-i18n="loading">กำลังโหลด…</div></div>
   </div>
 
   <!-- CAMERAS -->
-  <div class="page" id="page-cameras" role="tabpanel">
+  <div class="page" id="page-cameras" role="tabpanel" aria-labelledby="tab-cameras">
     <div class="page-head"><h2 data-i18n="h_cameras">กล้อง CCTV</h2><button type="button" class="btn btn-primary" id="addCamera" data-i18n="add_camera">+ เพิ่มกล้อง</button></div>
     <div style="margin-bottom:12px"><select id="camSiteFilter" style="max-width:240px"><option value="" data-i18n="all_camsites">ทุกคลัง</option></select></div>
     <div class="card" id="cameraList"><div class="empty" data-i18n="loading">กำลังโหลด…</div></div>
   </div>
 
   <!-- QR -->
-  <div class="page" id="page-qr" role="tabpanel">
+  <div class="page" id="page-qr" role="tabpanel" aria-labelledby="tab-qr">
     <div class="page-head"><h2 data-i18n="h_qr">QR Code สถานี</h2>
       <button type="button" class="btn btn-ghost btn-sm" id="selectAll" data-i18n="select_all">เลือกทั้งหมด</button>
       <button type="button" class="btn btn-primary btn-sm" id="printSel" data-i18n="print_sel">🖨 พิมพ์ที่เลือก</button>
@@ -352,7 +352,7 @@ tr:hover td{background:#F5FAFE}
   </div>
 
   <!-- DATA / CLEANUP -->
-  <div class="page" id="page-data" role="tabpanel">
+  <div class="page" id="page-data" role="tabpanel" aria-labelledby="tab-data">
     <div class="page-head"><h2 data-i18n="h_data">ข้อมูล &amp; รูปตัวอย่าง</h2></div>
     <div class="card" style="padding:18px;max-width:560px;margin-bottom:18px">
       <h3 style="font-family:'Bai Jamjuree';font-weight:700;font-size:16px;color:var(--navy);margin-bottom:4px" data-i18n="ref_h">รูปตัวอย่างอุปกรณ์</h3>
