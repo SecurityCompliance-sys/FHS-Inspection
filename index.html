@@ -703,7 +703,11 @@ async function enterInspection(){
   const s = CURRENT_STATION;
   // draft ที่เคยกดบันทึกแล้ว (มี submitId) — ตรวจก่อนวาดฟอร์ม ไม่ให้ผู้ตรวจแก้ฟอร์มระหว่างรอผล
   let d=loadDraft(s.id);
-  if(d?.submitId && await alreadySaved(d.submitId)){ clearDraft(s.id); d=null; toast('ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว'); }
+  if(d?.submitId && await alreadySaved(d.submitId)){
+    const now=loadDraft(s.id);   // อ่านใหม่ — ระหว่างรออีกแท็บอาจเริ่ม draft ใหม่ของสถานีเดียวกันแล้ว
+    if(now?.submitId===d.submitId){ clearDraft(s.id); d=null; toast('ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว'); }
+    else d=now;
+  }
   if(CURRENT_STATION!==s) return;   // ระหว่างรอ ผู้ตรวจเปลี่ยนไปสถานีอื่นแล้ว
   Object.keys(clState).forEach(k=>delete clState[k]);
   Object.keys(eqState).forEach(k=>delete eqState[k]);
