@@ -614,6 +614,7 @@ async function doLogin(){
     // viewer เป็นสิทธิ์ดูอย่างเดียว — เข้าหน้าส่งผลตรวจไม่ได้
     const u = await signIn(udb, id, pw, INSPECT_ROLES);
     CURRENT_USER = u;
+    SESSION_OK = Promise.resolve(true);   // เพิ่งผ่าน signIn — ล้างผลตรวจ session เก่าที่ไม่ผ่าน
     saveUser(CURRENT_USER);
     renderWho();
     DATA.loaded=false; afterLogin();
@@ -647,14 +648,24 @@ function verifySavedUser(u){
     const x = snap.exists() ? snap.data() : null;
     if(x && x.active!==false && INSPECT_ROLES.includes(x.role||'inspector')){
       CURRENT_USER = { id:u.id, name:x.name||u.id, role:x.role||'inspector', site:x.site||'' };
-      saveUser(CURRENT_USER); renderWho(); return true;
+      saveUser(CURRENT_USER, true); renderWho(); return true;   // true = คงเวลาหมดอายุเดิม (ไม่ต่ออายุทุกครั้งที่เปิดแอป)
     }
-    clearUser(); CURRENT_USER=null; show('scrLogin');
-    $('loginAlert').innerHTML='<div class="alert warn">บัญชีนี้ถูกระงับหรือไม่มีสิทธิ์ส่งผลตรวจแล้ว — กรุณาติดต่อผู้ดูแลระบบ</div>';
-    return false;
-  }).catch(()=>true);   // ออฟไลน์: ใช้ session เดิมไปก่อน (ผ่านการตรวจ role ตอนอ่านจากเครื่องแล้ว)
+    return signOutWith('บัญชีนี้ถูกระงับหรือไม่มีสิทธิ์ส่งผลตรวจแล้ว — กรุณาติดต่อผู้ดูแลระบบ');
+  }).catch(()=>{
+    // ออฟไลน์จริง: ใช้ session เดิมไปก่อน (ผ่านการตรวจ role ตอนอ่านจากเครื่องแล้ว) — error อื่นถือว่าไม่ผ่าน
+    if(navigator.onLine===false) return true;
+    return signOutWith('ตรวจสอบสิทธิ์ไม่สำเร็จ — กรุณาเข้าสู่ระบบใหม่');
+  });
 }
-function saveUser(u){ try{ localStorage.setItem('fhs_user', JSON.stringify({u, exp:Date.now()+LOGIN_TTL_MS})); }catch(e){} try{ sessionStorage.setItem('fhs_user', JSON.stringify(u)); }catch(e){} }
+function signOutWith(msg){
+  clearUser(); CURRENT_USER=null; show('scrLogin');
+  $('loginAlert').innerHTML=`<div class="alert warn">${esc(msg)}</div>`;
+  return false;
+}
+function saveUser(u, keepExp=false){
+  let exp=Date.now()+LOGIN_TTL_MS;
+  if(keepExp){ try{ const o=JSON.parse(localStorage.getItem('fhs_user')||'null'); if(o?.exp) exp=o.exp; }catch(e){} }
+  try{ localStorage.setItem('fhs_user', JSON.stringify({u, exp})); }catch(e){} try{ sessionStorage.setItem('fhs_user', JSON.stringify(u)); }catch(e){} }
 function getSavedUser(){
   try{ const o=JSON.parse(localStorage.getItem('fhs_user')||'null'); if(o&&o.u&&o.exp>Date.now()) return o.u; if(o) localStorage.removeItem('fhs_user'); }catch(e){}
   try{ const s=JSON.parse(sessionStorage.getItem('fhs_user')||'null'); if(s) return s; }catch(e){}
@@ -690,6 +701,10 @@ function captureGPS(){
 /* ============ RENDER INSPECTION FORM ============ */
 async function enterInspection(){
   const s = CURRENT_STATION;
+  // draft ที่เคยกดบันทึกแล้ว (มี submitId) — ตรวจก่อนวาดฟอร์ม ไม่ให้ผู้ตรวจแก้ฟอร์มระหว่างรอผล
+  let d=loadDraft(s.id);
+  if(d?.submitId && await alreadySaved(d.submitId)){ clearDraft(s.id); d=null; toast('ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว'); }
+  if(CURRENT_STATION!==s) return;   // ระหว่างรอ ผู้ตรวจเปลี่ยนไปสถานีอื่นแล้ว
   Object.keys(clState).forEach(k=>delete clState[k]);
   Object.keys(eqState).forEach(k=>delete eqState[k]);
   photos.length=0;
@@ -873,11 +888,9 @@ async function enterInspection(){
   show('scrInspect');
   initSignature();            // ต้องทำหลัง show — ถ้าจอยังซ่อน canvas จะกว้าง 0px และลายเซ็นไม่ถูกบันทึก
   captureGPS();
-  let d=loadDraft(s.id);
   SUBMIT_ID=null;
   document.querySelectorAll('.shift-tog').forEach(b=>b.addEventListener('click',()=>{ setShift(b.dataset.shift); saveDraft(); }));
   setShift(d?.shift||shiftOf().shift);
-  if(d?.submitId && await alreadySaved(d.submitId)){ clearDraft(s.id); d=null; toast('ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว'); }
   if(d && (!d.user || d.user===CURRENT_USER?.id)) restoreDraft(d);
 }
 
@@ -1230,7 +1243,8 @@ async function submitInspection(){
     if(queued){
       // ยังไม่ยืนยันจากเซิร์ฟเวอร์ → เก็บ draft (มี submitId) ไว้จนกว่าจะส่งสำเร็จจริง
       // ถ้าเครื่องไม่มี cache ถาวร (บาง in-app browser) แล้วรีโหลด ข้อมูลยังอยู่ใน draft ส่งซ้ำได้โดยไม่เกิดรายการซ้ำ
-      commit.then(()=>clearDraft(sid)).catch(e=>{
+      // ล้างเฉพาะ draft ของผลตรวจนี้ — ถ้าระหว่างนั้นเริ่มตรวจสถานีเดิมรอบใหม่แล้ว draft ใหม่ต้องไม่หาย
+      commit.then(()=>{ if(loadDraft(sid)?.submitId===insId) clearDraft(sid); }).catch(e=>{
         console.error('[submit] queued write rejected',e);
         toast('ส่งผลตรวจที่ค้างไว้ไม่สำเร็จ — เปิดสถานี '+sid+' อีกครั้งแล้วกดบันทึกใหม่ (ข้อมูลยังอยู่)', true, 9000);
       });
