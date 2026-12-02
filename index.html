@@ -244,6 +244,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--sky);box
 .tog[data-on="pass"]{background:var(--green);border-color:var(--green);color:#fff}
 .tog[data-on="fail"]{background:var(--red);border-color:var(--red);color:#fff}
 .tog[data-on="na"]{background:var(--ink-2);border-color:var(--ink-2);color:#fff}
+.shift-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shift-tog[aria-pressed="true"]{background:var(--sky-deep);border-color:var(--sky-deep);color:#fff;font-weight:600}
 .cl-note{margin-top:9px;display:none}
 .cl-note.show{display:block}
 .cl-note input{height:44px;font-size:13.5px}
@@ -419,7 +421,7 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
     <div class="home-top">
       <div class="avatar" id="homeAvatar">?</div>
       <div class="who"><small>สวัสดี</small><b id="homeName">—</b></div>
-      <button type="button" class="round-btn" id="homeBell" aria-label="สถานีที่เกินกำหนด"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot" id="bellDot" hidden></span></button>
+      <button type="button" class="round-btn" id="homeBell" aria-label="สถานีที่พลาดกะก่อน"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot" id="bellDot" hidden></span></button>
     </div>
     <div class="remind" id="remind">
       <div class="remind-row">
@@ -452,7 +454,7 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
     <div class="seg" id="stScope" role="group" aria-label="ขอบเขตสถานี"><button type="button" data-v="mine" class="on" aria-pressed="true">งานของฉัน</button><button type="button" data-v="site" aria-pressed="false">ทั้งไซต์</button></div>
     <div class="toolbar">
       <span style="display:flex;align-items:center;gap:6px"><svg class="ic" style="width:18px;height:18px"><use href="#i-list"/></svg>เรียงตาม</span>
-      <select id="stSort" aria-label="เรียงตาม"><option value="due">ใกล้ครบกำหนดก่อน</option><option value="name">รหัสสถานี</option><option value="last">ตรวจล่าสุด</option></select>
+      <select id="stSort" aria-label="เรียงตาม"><option value="due">ต้องตรวจก่อน</option><option value="name">รหัสสถานี</option><option value="last">ตรวจล่าสุด</option></select>
     </div>
     <div class="chips" id="stChips"></div>
     <div class="count" id="stCount"></div>
@@ -535,7 +537,8 @@ import { doc, getDoc, collection, serverTimestamp, writeBatch, getDocs, getDocsF
  * เดิมค่าตั้งต้นถูกคัดลอกไว้ในทุกหน้า (index/admin/dashboard/report) ทำให้
  * หมุนคีย์หรือแก้ค่าครั้งหนึ่งต้องไล่แก้ 4 ที่ ตอนนี้แก้ที่ src/config.js ที่เดียว */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, EXAMPLE_CAPTIONS, isPlaceholder } from './src/config.js';
-import { esc, cld, thumb, haversine, toast, store, tsDate, prefersReducedMotion, openDb, privateDb, wipeLocalData, signIn } from './src/shared.js';
+import { esc, cld, thumb, haversine, toast, store, tsDate, prefersReducedMotion, openDb, privateDb, wipeLocalData, signIn,
+         shiftOf, prevShift, stationShiftStatus, fmtTime } from './src/shared.js';
 
 const GPS_WARN_METERS = RULES.gpsWarnMeters;        // รัศมีที่ยอมให้บันทึกผล (A5)
 const PRESSURE_MIN = RULES.pressureMin, PRESSURE_MAX = RULES.pressureMax;  // ช่วงแรงดันปกติ (I7)
@@ -572,6 +575,16 @@ let submitting = false;
 /* id ของผลตรวจ สร้างในเครื่องตอนกดบันทึกครั้งแรก และเก็บลง draft ทันที
  * ถ้าเน็ตหลุด/แอปถูกปิดกลางทาง แล้วกดบันทึกซ้ำ จะเขียนทับเอกสารเดิม (id เดิม) ไม่เกิดผลตรวจซ้ำ */
 let SUBMIT_ID = null;
+let CUR_SHIFT = null;   // 'day' | 'night' — กะที่ผู้ตรวจเลือก (ค่าเริ่มต้นตามเวลา shiftOf())
+function setShift(v){
+  CUR_SHIFT=v;
+  document.querySelectorAll('.shift-tog').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.shift===v)));
+}
+/** กะของผลตรวจนี้: ตรงกับเวลาปัจจุบัน = กะนี้, ผู้ตรวจเลือกอีกกะ = กะก่อนหน้า (เช่น ปิดงานกะคืนตอน 07:30) */
+function chosenShift(){
+  const cur=shiftOf();
+  return (!CUR_SHIFT || CUR_SHIFT===cur.shift) ? cur : prevShift(cur);
+}
 const SUBMIT_WAIT_MS = 10000;   // ออนไลน์แต่เซิร์ฟเวอร์ยังไม่ตอบภายในเวลานี้ → ถือว่าเข้าคิวในเครื่องแล้ว ไม่ให้ปุ่มค้าง
 let gps = {lat:null,lng:null,distance:null,ok:false};
 /* ถ้าผู้ตรวจยืนยันบันทึกจากระยะไกล เก็บเหตุผลไว้ในตัวเอกสารผลตรวจ (A5)
@@ -738,13 +751,20 @@ async function enterInspection(){
       </div>
       <div class="facts">
         <div><b>${p.last?esc(fmtD(p.last)):'ยังไม่เคย'}</b><span>ตรวจล่าสุด</span></div>
-        <div><b>ทุก ${p.freq} วัน</b><span>รอบตรวจ</span></div>
+        <div><b>${SHIFT_TH[p.cur.shift]}</b><span>กะปัจจุบัน</span></div>
         <div><b>${lastRes}</b><span>ผลล่าสุด</span></div>
       </div>
     </div>
     <div class="gps wait" id="gpsBox" role="status" aria-live="polite"><span class="dot"></span>กำลังระบุตำแหน่ง GPS…</div>
 
     <div class="pane on" id="paneForm" role="tabpanel">
+      <div class="sec">
+        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-calendar"/></svg></span><h3>กะการตรวจ</h3><span class="sub">เลือกให้ตามเวลาแล้ว เปลี่ยนได้</span></div>
+        <div class="shift-row" role="group" aria-label="กะการตรวจ">
+          <button type="button" class="tog shift-tog" data-shift="day" aria-pressed="false">☀️ กลางวัน ${String(RULES.shiftDayStart).padStart(2,'0')}:00–${String(RULES.shiftDayEnd).padStart(2,'0')}:00</button>
+          <button type="button" class="tog shift-tog" data-shift="night" aria-pressed="false">🌙 กลางคืน ${String(RULES.shiftDayEnd).padStart(2,'0')}:00–${String(RULES.shiftDayStart).padStart(2,'0')}:00</button>
+        </div>
+      </div>
       <div class="sec">
         <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-list"/></svg></span><h3>รายการตรวจสอบ</h3><span class="sub">${CHECKLIST.length} รายการ</span></div>
         <div id="clBody">${clRows}</div>
@@ -791,7 +811,7 @@ async function enterInspection(){
         <div class="tile"><svg class="ic"><use href="#i-video"/></svg><span>กล้อง CCTV</span><b>${(s.cctvCameras&&s.cctvCameras.length)?s.cctvCameras.map(esc).join(', '):'ยังไม่ผูกกล้อง'}</b></div>
         <div class="tile"><svg class="ic"><use href="#i-user"/></svg><span>ผู้รับผิดชอบ</span><b>${esc(s.assignedToName||'ยังไม่มอบหมาย')}</b></div>
         <div class="tile"><svg class="ic"><use href="#i-box"/></svg><span>อุปกรณ์</span><b>${eqList.length} ชิ้น${brassN?` · ทองเหลือง ${brassN}`:''}</b></div>
-        <div class="tile"><svg class="ic"><use href="#i-calendar"/></svg><span>ครบกำหนดตรวจ</span><b>${p.due?esc(fmtD(p.due)):'ตรวจได้เลย'}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-calendar"/></svg><span>ต้องตรวจกะนี้ภายใน</span><b>${p.status==='ok'?'ตรวจแล้วกะนี้':esc(fmtTime(p.cur.end))}</b></div>
       </div>
       <div class="sec">
         <div class="sec-t" style="margin-bottom:2px"><span class="ic-b"><svg class="ic"><use href="#i-box"/></svg></span><h3>อุปกรณ์ที่ลงทะเบียน</h3></div>
@@ -855,6 +875,8 @@ async function enterInspection(){
   captureGPS();
   let d=loadDraft(s.id);
   SUBMIT_ID=null;
+  document.querySelectorAll('.shift-tog').forEach(b=>b.addEventListener('click',()=>{ setShift(b.dataset.shift); saveDraft(); }));
+  setShift(d?.shift||shiftOf().shift);
   if(d?.submitId && await alreadySaved(d.submitId)){ clearDraft(s.id); d=null; toast('ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว'); }
   if(d && (!d.user || d.user===CURRENT_USER?.id)) restoreDraft(d);
 }
@@ -869,7 +891,7 @@ function saveDraft(now){
     if(submitting || !$('scrInspect').classList.contains('on')) return;
     const clNotes={}; CHECKLIST.forEach(c=>{ const i=document.querySelector('#note-'+c.code+' input'); if(i&&i.value) clNotes[c.code]=i.value; });
     const cl={}; Object.entries(clState).forEach(([k,v])=>{ if(v?.status) cl[k]=v.status; });
-    const d={ ts:Date.now(), user:CURRENT_USER?.id||null, submitId:SUBMIT_ID, cl, clNotes, eq:{...eqState},
+    const d={ ts:Date.now(), user:CURRENT_USER?.id||null, submitId:SUBMIT_ID, shift:CUR_SHIFT, cl, clNotes, eq:{...eqState},
       pressure:$('pressure')?.value||'', seal:$('sealNo')?.value||'', notes:$('notes')?.value||'', photos:photos.slice() };
     try{ localStorage.setItem(draftKey(CURRENT_STATION.id), JSON.stringify(d)); }catch(e){}
   };
@@ -1145,9 +1167,12 @@ async function submitInspection(){
     let signatureUrl=null;
     try{ const sb=await signatureBlob(); if(sb) signatureUrl=await uploadCloudinary(sb); }catch(e){}
 
+    const shiftNow=chosenShift();
     const insp={
       stationId:CURRENT_STATION.id, stationName:CURRENT_STATION.name||'', site:CURRENT_STATION.site||'',
       inspectorId:CURRENT_USER.id, inspectorName:CURRENT_USER.name,
+      // กะการตรวจ (2 ครั้ง/วัน) — Dashboard/รายงานนับความครบตามกะจากค่านี้
+      shift:shiftNow.shift, shiftDate:shiftNow.date, shiftKey:shiftNow.key,
       serverTimestamp:serverTimestamp(), clientTime:new Date().toISOString(),
       gps:{lat:gps.lat,lng:gps.lng}, gpsDistanceM:gps.distance,
       // A5: ถ้าบันทึกจากระยะไกล จะมีก้อนนี้ติดไปด้วยเสมอ → ตรวจสอบย้อนหลังได้
@@ -1178,7 +1203,7 @@ async function submitInspection(){
       return o;
     });
     batch.update(doc(db,'stations',CURRENT_STATION.id),{
-      equipment:updatedEquipment, lastInspectionAt:serverTimestamp(), lastResult:result
+      equipment:updatedEquipment, lastInspectionAt:serverTimestamp(), lastResult:result, lastShiftKey:shiftNow.key
     });
 
     // auto-create CCTV cases for missing items (bridge to D3/D4) — id = ผลตรวจ + อุปกรณ์ (ไม่ซ้ำแม้บันทึกซ้ำ)
@@ -1327,25 +1352,30 @@ async function goToStation(sid){
 const DAY=864e5;
 const fmtD=d=>d?d.toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'—';
 const fmtDT=d=>d?d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+/* สถานะตามกะ (ตรวจ 2 ครั้ง/วัน: กะกลางวัน + กะกลางคืน — ดู shiftOf ใน src/shared.js)
+ *   ok    = ตรวจแล้วในกะนี้   soon = ยังไม่ตรวจกะนี้ (กะก่อนตรวจแล้ว)
+ *   overdue = พลาดกะก่อน      never = ยังไม่เคยตรวจ */
+const SHIFT_TH={day:'☀️ กะกลางวัน',night:'🌙 กะกลางคืน'};
 function planInfo(s){
-  if(!s) return {status:'never',last:null,due:null,days:null,freq:RULES.overdueDays||7};
-  const last=tsDate(s.lastInspectionAt); const freq=s.inspectionFrequencyDays||RULES.overdueDays||7;
-  if(!last) return {status:'never',last:null,due:null,days:null,freq};
-  const due=new Date(last.getTime()+freq*DAY); const days=Math.ceil((due-Date.now())/DAY);
-  return {status:days<0?'overdue':days<=2?'soon':'ok',last,due,days,freq};
+  const cur=shiftOf();
+  const st=s?stationShiftStatus(s):'never';
+  const status={done:'ok',due:'soon',overdue:'overdue',never:'never'}[st];
+  const hoursLeft=Math.max(0,Math.ceil((cur.end-Date.now())/36e5));
+  return {status,last:s?tsDate(s.lastInspectionAt):null,cur,hoursLeft};
 }
-const ST_LABEL={overdue:'เกินกำหนด',soon:'ใกล้ครบ',ok:'ปกติ',never:'ยังไม่เคยตรวจ'};
+const ST_LABEL={overdue:'พลาดกะก่อน',soon:'รอตรวจกะนี้',ok:'ตรวจแล้วกะนี้',never:'ยังไม่เคยตรวจ'};
 const ST_TAG={overdue:'red',soon:'amber',ok:'green',never:'sky'};
 const ST_COLOR={overdue:'var(--red)',soon:'var(--amber)',ok:'var(--green)',never:'var(--sky-deep)'};
 const RANK={overdue:0,never:1,soon:2,ok:3};
 function statusTag(p){ return `<span class="tag ${ST_TAG[p.status]}">${ST_LABEL[p.status]}</span>`; }
 function dueText(p){
+  const sh=SHIFT_TH[p.cur.shift], until=fmtTime(p.cur.end);
   if(p.status==='never') return 'ยังไม่เคยตรวจ ควรตรวจทันที';
-  if(p.days<0) return `เกินกำหนด ${-p.days} วัน (ครบ ${fmtD(p.due)})`;
-  if(p.days===0) return 'ครบกำหนดวันนี้';
-  return `ครบกำหนด ${fmtD(p.due)} · อีก ${p.days} วัน`;
+  if(p.status==='ok') return `ตรวจแล้วใน${sh.slice(3)} · ${fmtDT(p.last)}`;
+  if(p.status==='overdue') return `พลาดการตรวจกะก่อน — ตรวจ${sh.slice(3)}ก่อน ${until}`;
+  return `ยังไม่ได้ตรวจ${sh.slice(3)} · ภายใน ${until}`;
 }
-const byUrgency=(a,b)=>RANK[a.p.status]-RANK[b.p.status]||((a.p.days??-999)-(b.p.days??-999));
+const byUrgency=(a,b)=>RANK[a.p.status]-RANK[b.p.status]||((a.p.last?.getTime()??0)-(b.p.last?.getTime()??0));
 const insTime=i=>tsDate(i.createdAt)||tsDate(i.clientTime);
 function clearStationParam(){ try{ const u=new URL(location.href); if(u.searchParams.has('station')){ u.searchParams.delete('station'); history.replaceState(null,'',u); } }catch(e){} }
 
@@ -1404,7 +1434,7 @@ function patchAfterSubmit(insp,id,result){
   if(!DATA.loaded) return;
   const now=new Date();
   DATA.ins.unshift({...insp,id,createdAt:now,serverTimestamp:now});
-  const st=DATA.stations.find(x=>x.id===insp.stationId); if(st){ st.lastInspectionAt=now; st.lastResult=result; }
+  const st=DATA.stations.find(x=>x.id===insp.stationId); if(st){ st.lastInspectionAt=now; st.lastResult=result; st.lastShiftKey=insp.shiftKey; }
   DATA.stale=true;     // รีเฟรชเบื้องหลังรอบหน้า โดยไม่ทำให้หน้าจอรอ
 }
 const withPlan=list=>list.map(s=>({s,p:planInfo(s)}));
@@ -1441,7 +1471,7 @@ function stationLCard(s,p){
     </div>
     <div class="mid">
       <div class="t"><h3>${esc(s.id)}</h3><p>${esc(dueText(p))}</p></div>
-      <span class="tag">ทุก ${p.freq} วัน</span>${statusTag(p)}
+      <span class="tag">${SHIFT_TH[p.cur.shift]}</span>${statusTag(p)}
     </div>
     <div class="bar"><span class="hint" style="margin:0 0 0 6px">${p.last?'ตรวจล่าสุด '+esc(fmtD(p.last)):'ยังไม่มีประวัติ'}${s.assignedToName?' · '+esc(s.assignedToName):''}</span><span class="go">ตรวจ <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
   </div>`;
@@ -1477,7 +1507,7 @@ function renderHome(){
   if(loadingOr($('myStations'))){ $('homeRecent').innerHTML=''; $('remTitle').textContent=DATA.err?'โหลดงานไม่ได้':'กำลังโหลดงาน…'; $('remSub').innerHTML='&nbsp;'; $('remDigits').innerHTML=''; $('homeChips').innerHTML=''; return; }
   const all=withPlan(list).sort(byUrgency);
   const cnt=k=>all.filter(x=>x.p.status===k).length;
-  $('homeChips').innerHTML=chipsHTML([['all','ทั้งหมด',all.length],['overdue','เกินกำหนด',cnt('overdue')],['soon','ใกล้ครบ',cnt('soon')],['ok','ปกติ',cnt('ok')],['never','ยังไม่เคยตรวจ',cnt('never')]],homeFilter);
+  $('homeChips').innerHTML=chipsHTML([['all','ทั้งหมด',all.length],['overdue','พลาดกะก่อน',cnt('overdue')],['soon','รอตรวจกะนี้',cnt('soon')],['ok','ตรวจแล้วกะนี้',cnt('ok')],['never','ยังไม่เคยตรวจ',cnt('never')]],homeFilter);
   $('homeChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ homeFilter=c.dataset.v; renderHome(); });
   $('bellDot').hidden=!cnt('overdue');
   // reminder = most urgent station
@@ -1488,8 +1518,9 @@ function renderHome(){
     $('remSub').textContent=`${nx.s.id} · ${nx.s.name||''}`;
     const dg=$('remDigits');
     if(nx.p.status==='never'){ dg.className='digits over'; dg.innerHTML='<em>ยังไม่เคยตรวจ</em>'; }
-    else{ const n=Math.abs(nx.p.days); dg.className='digits'+(nx.p.days<0?' over':'');
-      dg.innerHTML=String(Math.min(n,99)).padStart(2,'0').split('').map(c=>`<i>${c}</i>`).join('')+`<em>${nx.p.days<0?'วันเกิน':'วัน'}</em>`; }
+    else if(nx.p.status==='ok'){ dg.className='digits'; dg.innerHTML='<em>ตรวจครบกะนี้แล้ว</em>'; }
+    else{ const n=nx.p.hoursLeft; dg.className='digits'+(nx.p.status==='overdue'?' over':'');
+      dg.innerHTML=String(Math.min(n,99)).padStart(2,'0').split('').map(c=>`<i>${c}</i>`).join('')+'<em>ชม. ก่อนจบกะ</em>'; }
     $('remind').querySelector('.remind-row').onclick=()=>goToStation(nx.s.id);
     $('remind').querySelector('.remind-row').style.cursor='pointer';
   }
@@ -1513,7 +1544,7 @@ function renderStations(){
   const q=$('stSearch').value.trim().toLowerCase();
   const searched=base.filter(x=>!q||`${x.s.id} ${x.s.name||''} ${x.s.location||''}`.toLowerCase().includes(q));
   const cnt=k=>searched.filter(x=>x.p.status===k).length;
-  $('stChips').innerHTML=chipsHTML([['all','ทั้งหมด',searched.length],['overdue','เกินกำหนด',cnt('overdue')],['soon','ใกล้ครบ',cnt('soon')],['never','ยังไม่เคยตรวจ',cnt('never')],['ok','ปกติ',cnt('ok')]],stFilter);
+  $('stChips').innerHTML=chipsHTML([['all','ทั้งหมด',searched.length],['overdue','พลาดกะก่อน',cnt('overdue')],['soon','รอตรวจกะนี้',cnt('soon')],['never','ยังไม่เคยตรวจ',cnt('never')],['ok','ปกติ',cnt('ok')]],stFilter);
   $('stChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ stFilter=c.dataset.v; renderStations(); });
   let rows=searched.filter(x=>stFilter==='all'||x.p.status===stFilter);
   const sort=$('stSort').value;

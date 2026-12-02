@@ -491,10 +491,9 @@ import { FIREBASE_CONFIG, RULES } from './src/config.js';
 import { esc, cld, thumb, sha256, tsDate, fmt as fmtDate, fmtD as fmtDShared, daysAgo, isoDay,
          store, toast, verifyAdminSession, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker,
          privateDb, wipeLocalData,
-         clearAdminSession, prefersReducedMotion } from './src/shared.js';
+         clearAdminSession, prefersReducedMotion, shiftOf, prevShift, shiftKeyOf, stationShiftStatus, SHIFT_LABEL, fmtTime } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
-const OVERDUE_DAYS = RULES.overdueDays;        // สถานีไม่ถูกตรวจเกินกี่วัน = เกินกำหนด (G2)
 const STALE_CASE_DAYS = RULES.staleCaseDays;   // เคสเปิดค้างเกินกี่วัน = ค้างนาน (G3)
 const HISTORY_DAYS = RULES.historyDays;        // โหลดประวัติย้อนหลังกี่วัน (กดโหลดทั้งหมดได้)
 const HISTORY_MAX_ROWS = RULES.historyMaxRows;
@@ -523,11 +522,11 @@ const i18n = createI18n(mergeDict({
     hs_search:'ค้นหา สถานี/ผู้ตรวจ…', all_sites:'ทุกไซต์', all_results:'ทุกผล',
     r_pass:'ผ่าน', r_fail:'ไม่ผ่าน', r_repair:'ต้องแก้ไข',
     th_datetime:'วันเวลา', th_station:'สถานี', th_site:'ไซต์', th_inspector:'ผู้ตรวจ', th_result:'ผล',
-    th_missing:'ของหาย', th_photo:'รูป', th_assignee:'ผู้รับผิดชอบ', th_freq:'ความถี่',
-    th_last:'ตรวจล่าสุด', th_due:'ครบกำหนด', th_status:'สถานะ',
+    th_missing:'ของหาย', th_photo:'รูป', th_assignee:'ผู้รับผิดชอบ', th_freq:'กะปัจจุบัน',
+    th_last:'ตรวจล่าสุด', th_due:'ต้องตรวจภายใน', th_status:'สถานะ',
     cap_hist:'ตารางประวัติการตรวจสอบ', cap_plan:'ตารางแผนการตรวจสอบตามรอบ',
     all_assignees:'ผู้รับผิดชอบทั้งหมด', all_status:'ทุกสถานะ',
-    ps_over:'เกินกำหนด', ps_soon:'ใกล้ครบ (≤2 วัน)', ps_ok:'ตรงเวลา', ps_never:'ยังไม่เคยตรวจ',
+    ps_over:'พลาดกะก่อน', ps_soon:'รอตรวจกะนี้', ps_ok:'ตรวจแล้วกะนี้', ps_never:'ยังไม่เคยตรวจ',
     m_case:'ใบสอบสวน CCTV', m_insp:'รายละเอียดการตรวจ',
   },
   en: {
@@ -542,11 +541,11 @@ const i18n = createI18n(mergeDict({
     hs_search:'Search station / inspector…', all_sites:'All sites', all_results:'All results',
     r_pass:'Pass', r_fail:'Fail', r_repair:'Needs repair',
     th_datetime:'Date/time', th_station:'Station', th_site:'Site', th_inspector:'Inspector', th_result:'Result',
-    th_missing:'Missing', th_photo:'Photos', th_assignee:'Assignee', th_freq:'Frequency',
-    th_last:'Last inspected', th_due:'Due', th_status:'Status',
+    th_missing:'Missing', th_photo:'Photos', th_assignee:'Assignee', th_freq:'Current shift',
+    th_last:'Last inspected', th_due:'Inspect by', th_status:'Status',
     cap_hist:'Inspection history table', cap_plan:'Inspection schedule table',
     all_assignees:'All assignees', all_status:'All statuses',
-    ps_over:'Overdue', ps_soon:'Due soon (≤2 days)', ps_ok:'On track', ps_never:'Never inspected',
+    ps_over:'Missed last shift', ps_soon:'Due this shift', ps_ok:'Done this shift', ps_never:'Never inspected',
     m_case:'CCTV investigation', m_insp:'Inspection detail',
   },
 }), { onChange: () => { if (ADMIN) refreshAll(); } });
@@ -560,8 +559,9 @@ const resultLabel = (r) => TL({pass:'Pass',needs_repair:'Needs repair',fail:'Fai
                              {pass:'ผ่าน',needs_repair:'ต้องแก้ไข',fail:'ไม่ผ่าน'}[r] || r);
 const caseStatusLabel = (s) => TL({investigating:'Investigating',found:'Found',replaced:'Replaced',closed:'Closed'}[s] || s,
                                   {investigating:'กำลังสอบสวน',found:'พบแล้ว',replaced:'เปลี่ยนใหม่',closed:'ปิดเคส'}[s] || s);
-const planStatusLabel = (s) => TL({overdue:'Overdue',soon:'Due soon',ontrack:'On track',never:'Never inspected'}[s] || s,
-                                  {overdue:'เกินกำหนด',soon:'ใกล้ครบ',ontrack:'ตรงเวลา',never:'ยังไม่เคยตรวจ'}[s] || s);
+const planStatusLabel = (s) => TL({overdue:'Missed last shift',soon:'Due this shift',ontrack:'Done this shift',never:'Never inspected'}[s] || s,
+                                  {overdue:'พลาดกะก่อน',soon:'รอตรวจกะนี้',ontrack:'ตรวจแล้วกะนี้',never:'ยังไม่เคยตรวจ'}[s] || s);
+const shiftLabel = (sh) => (sh==='day'?'☀️ ':'🌙 ')+TL(...SHIFT_LABEL[sh]);
 
 /* ป้ายชื่อรายการตรวจ B1–B13 — ต้องมี ไม่งั้น modal "รายละเอียดการตรวจ"
  * จะโชว์แค่รหัส B1/B2/… โดยไม่มีคำอธิบายว่าตรวจอะไร (feature นี้หายไปตอนอัปโหลดทับ) */
@@ -663,16 +663,22 @@ function renderHistScope(){
 
 /* ===== METRICS / DASHBOARD ===== */
 function latestInspectionFor(sid){ return INSPECTIONS.find(i=>i.stationId===sid)||null; }
-function freqOf(s){ return s.inspectionFrequencyDays||OVERDUE_DAYS; }
+/* ตรวจ 2 ครั้ง/วัน ตามกะ (กลางวัน/กลางคืน — shiftOf ใน src/shared.js)
+ *   ontrack = ตรวจแล้วในกะนี้  soon = ยังไม่ตรวจกะนี้  overdue = พลาดกะก่อน  never = ยังไม่เคยตรวจ */
 function planInfo(s){
-  // schedule status per station based on its own frequency
-  const li=tsDate(s.lastInspectionAt); const freq=freqOf(s);
-  if(!li) return {status:'never', due:null, overBy:null, label:'ยังไม่เคยตรวจ'};
-  const due=new Date(li.getTime()+freq*86400000);
-  const overBy=Math.floor((Date.now()-due.getTime())/86400000);
-  if(overBy>0) return {status:'overdue', due, overBy, label:`เกิน ${overBy} วัน`};
-  if(overBy>=-2) return {status:'soon', due, overBy, label:`อีก ${Math.abs(overBy)} วัน`};
-  return {status:'ontrack', due, overBy, label:`อีก ${Math.abs(overBy)} วัน`};
+  const cur=shiftOf();
+  const status={done:'ontrack',due:'soon',overdue:'overdue',never:'never'}[stationShiftStatus(s)];
+  return {status, due: status==='ontrack'?null:cur.end, cur};
+}
+/** Compliance: สัดส่วนช่อง (สถานี × กะ) ที่ตรวจแล้ว ใน COMPLIANCE_SHIFTS กะที่จบไปแล้วล่าสุด */
+const COMPLIANCE_SHIFTS=14;   // 7 วัน × 2 กะ
+function shiftCompliance(){
+  const keys=[]; let sh=prevShift(shiftOf());
+  for(let k=0;k<COMPLIANCE_SHIFTS;k++){ keys.push(sh.key); sh=prevShift(sh); }
+  const want=new Set(keys), ids=new Set(STATIONS.map(x=>x.id)), done=new Set();
+  INSPECTIONS.forEach(i=>{ const k=shiftKeyOf(i); if(want.has(k)&&ids.has(i.stationId)) done.add(i.stationId+'|'+k); });
+  const slots=STATIONS.length*COMPLIANCE_SHIFTS;
+  return { done:done.size, slots, pct: slots?Math.round(done.size/slots*100):0 };
 }
 function stationStatus(s){
   const openCase=CASES.some(c=>c.stationId===s.id&&c.status==='investigating');
@@ -686,17 +692,16 @@ const STATUS_COLOR={green:'#0E8A5F',amber:'#E65100',red:'#D62828',gray:'#64708A'
 
 function renderDash(){
   const total=STATIONS.length;
-  const inspected=STATIONS.filter(s=>tsDate(s.lastInspectionAt)&&daysAgo(tsDate(s.lastInspectionAt))<=OVERDUE_DAYS).length;
-  const compliance=total?Math.round(inspected/total*100):0;
+  const comp=shiftCompliance(), compliance=comp.pct;
   const openCases=CASES.filter(c=>c.status==='investigating').length;
-  const overdue=STATIONS.filter(s=>{const li=tsDate(s.lastInspectionAt);return !li||daysAgo(li)>OVERDUE_DAYS;}).length;
+  const overdue=STATIONS.filter(s=>['overdue','never'].includes(planInfo(s).status)).length;
 
   const siteCount=[...new Set(STATIONS.map(s=>s.site).filter(Boolean))].length;
   $('statCards').innerHTML=`
     <div class="stat s-navy"><div class="bar"></div><div class="lab">${TL('Total stations','สถานีทั้งหมด')}</div><div class="val">${total}</div><div class="sub">${siteCount} ${TL('sites','ไซต์')}</div></div>
-    <div class="stat ${compliance>=80?'s-green':compliance>=50?'s-amber':'s-red'}"><div class="bar"></div><div class="lab">${TL(`Compliance (${OVERDUE_DAYS} days)`,`Compliance (${OVERDUE_DAYS} วัน)`)}</div><div class="val">${compliance}%</div><div class="sub">${TL('inspected on schedule','ตรวจตามกำหนด')} ${inspected}/${total}</div></div>
+    <div class="stat ${compliance>=80?'s-green':compliance>=50?'s-amber':'s-red'}"><div class="bar"></div><div class="lab">${TL('Compliance (7 days · 14 shifts)','Compliance (7 วัน · 14 กะ)')}</div><div class="val">${compliance}%</div><div class="sub">${TL('shifts inspected','กะที่ตรวจแล้ว')} ${comp.done}/${comp.slots}</div></div>
     <div class="stat ${openCases?'s-red':'s-green'}"><div class="bar"></div><div class="lab">🎥 ${TL('Open loss cases','เคสของหายเปิดอยู่')}</div><div class="val">${openCases}</div><div class="sub">${TL('awaiting CCTV review','รอสอบสวน CCTV')}</div></div>
-    <div class="stat ${overdue?'s-amber':'s-green'}"><div class="bar"></div><div class="lab">${TL('Overdue inspections','เกินกำหนดตรวจ')}</div><div class="val">${overdue}</div><div class="sub">${TL('stations needing attention','สถานีต้องตรวจด่วน')}</div></div>`;
+    <div class="stat ${overdue?'s-amber':'s-green'}"><div class="bar"></div><div class="lab">${TL('Missed last shift','พลาดการตรวจกะก่อน')}</div><div class="val">${overdue}</div><div class="sub">${TL('stations needing attention','สถานีต้องตรวจด่วน')}</div></div>`;
 
   renderMap(); renderIssueChart(); renderRecent();
 }
@@ -948,7 +953,7 @@ function getAlerts(){
   // G1 missing items (open cases)
   CASES.filter(c=>c.status==='investigating').forEach(c=>out.missing.push(c));
   // G2 overdue stations
-  STATIONS.forEach(s=>{ const li=tsDate(s.lastInspectionAt); const d=li?daysAgo(li):null; if(!li||d>OVERDUE_DAYS) out.overdue.push({s,days:d}); });
+  STATIONS.forEach(s=>{ const st=planInfo(s).status; if(st==='overdue'||st==='never'){ const li=tsDate(s.lastInspectionAt); out.overdue.push({s,days:li?daysAgo(li):null}); } });
   // G3 stale cases
   CASES.filter(c=>c.status==='investigating'&&daysAgo(tsDate(c.reportedMissingAt))>STALE_CASE_DAYS).forEach(c=>out.stale.push(c));
   // G4 seal mismatch: seal changed between 2 latest inspections of a station
@@ -963,7 +968,7 @@ function renderAlerts(){
   const a=getAlerts(); const el=$('alertsBody'); let html='';
   if(!countAlerts()){ el.innerHTML=`<div class="empty">${TL('No alerts — all good ✓','ไม่มีการแจ้งเตือน ทุกอย่างปกติ ✓')}</div>`; return; }
   if(a.missing.length){ html+=`<div class="alert-grp"><div class="gh">🎥 ${TL('Missing items — awaiting investigation','อุปกรณ์หาย — รอสอบสวน')} <span class="ct">${a.missing.length}</span></div><div class="panel">${a.missing.map(c=>`<div class="row" data-case="${esc(c.id)}" style="cursor:pointer"><div class="av" style="background:rgba(214,40,40,.1);color:#D62828" aria-hidden="true">!</div><div class="main"><b>${esc(c.itemName)}</b><div class="meta">${esc(c.stationId)} · ${TL('reported','แจ้ง')} ${fmt(tsDate(c.reportedMissingAt))}</div></div><span class="badge amber">${TL('CCTV case open','เปิดเคส CCTV')}</span></div>`).join('')}</div></div>`; }
-  if(a.overdue.length){ html+=`<div class="alert-grp"><div class="gh">⏰ ${TL(`Stations overdue (>${OVERDUE_DAYS} days)`,`สถานีเกินกำหนดตรวจ (>${OVERDUE_DAYS} วัน)`)} <span class="ct">${a.overdue.length}</span></div><div class="panel">${a.overdue.map(o=>`<div class="row"><div class="av" style="background:rgba(230,81,0,.13);color:#E65100">${o.days??'∞'}</div><div class="main"><b>${esc(o.s.id)} <span class="badge navy">${esc(o.s.site||'')}</span></b><div class="meta">${esc(o.s.name||'')} · ${o.days!=null?`${TL('last inspected','ตรวจล่าสุด')} ${o.days} ${TL('days ago','วันก่อน')}`:TL('never inspected','ยังไม่เคยตรวจ')}</div></div><span class="badge amber">${TL('inspect now','ตรวจด่วน')}</span></div>`).join('')}</div></div>`; }
+  if(a.overdue.length){ html+=`<div class="alert-grp"><div class="gh">⏰ ${TL('Stations that missed the last shift','สถานีที่พลาดการตรวจกะก่อน')} <span class="ct">${a.overdue.length}</span></div><div class="panel">${a.overdue.map(o=>`<div class="row"><div class="av" style="background:rgba(230,81,0,.13);color:#E65100">${o.days??'∞'}</div><div class="main"><b>${esc(o.s.id)} <span class="badge navy">${esc(o.s.site||'')}</span></b><div class="meta">${esc(o.s.name||'')} · ${o.days!=null?`${TL('last inspected','ตรวจล่าสุด')} ${o.days} ${TL('days ago','วันก่อน')}`:TL('never inspected','ยังไม่เคยตรวจ')}</div></div><span class="badge amber">${TL('inspect now','ตรวจด่วน')}</span></div>`).join('')}</div></div>`; }
   if(a.stale.length){ html+=`<div class="alert-grp"><div class="gh">🐌 ${TL(`Stale cases (>${STALE_CASE_DAYS} days)`,`เคสค้างนาน (>${STALE_CASE_DAYS} วัน)`)} <span class="ct">${a.stale.length}</span></div><div class="panel">${a.stale.map(c=>`<div class="row" data-case="${esc(c.id)}" style="cursor:pointer"><div class="av" style="background:rgba(214,40,40,.1);color:#D62828">${daysAgo(tsDate(c.reportedMissingAt))}</div><div class="main"><b>${esc(c.itemName)} @ ${esc(c.stationId)}</b><div class="meta">${TL('open for','เปิดมาแล้ว')} ${daysAgo(tsDate(c.reportedMissingAt))} ${TL('days — still open','วัน ยังไม่ปิด')}</div></div><span class="badge red">${TL('follow up','เร่งติดตาม')}</span></div>`).join('')}</div></div>`; }
   if(a.seal.length){ html+=`<div class="alert-grp"><div class="gh">🔒 ${TL('Seal changed / mismatched','ซีลเปลี่ยน/ไม่ตรงกับครั้งก่อน')} <span class="ct">${a.seal.length}</span></div><div class="panel">${a.seal.map(x=>`<div class="row"><div class="av" style="background:rgba(230,81,0,.13);color:#E65100" aria-hidden="true">🔒</div><div class="main"><b>${esc(x.s.id)}</b><div class="meta">${TL('latest seal','ซีลล่าสุด')} <span class="mono">${esc(x.now)}</span> · ${TL('previous','ก่อนหน้า')} <span class="mono">${esc(x.prev)}</span></div></div><span class="badge amber">${TL('check','ตรวจสอบ')}</span></div>`).join('')}</div></div>`; }
   el.innerHTML=html;
@@ -1006,10 +1011,10 @@ function planList(){
     if(asg&&asg!=='_none'&&s.assignedTo!==asg)return false;
     if(st&&p.status!==st)return false;
     return true;
-  }).sort((a,b)=>{ // worst first: overdue → never → soon → ontrack, then by overBy
+  }).sort((a,b)=>{ // worst first: overdue → never → soon → ontrack, then longest since last inspection
     const rank={overdue:0,never:1,soon:2,ontrack:3};
     if(rank[a.p.status]!==rank[b.p.status])return rank[a.p.status]-rank[b.p.status];
-    return (b.p.overBy??-999)-(a.p.overBy??-999);
+    return (tsDate(a.s.lastInspectionAt)?.getTime()??0)-(tsDate(b.s.lastInspectionAt)?.getTime()??0);
   });
 }
 function renderPlan(){
@@ -1018,8 +1023,8 @@ function renderPlan(){
   const soon=all.filter(p=>p.status==='soon').length;
   const noAsg=STATIONS.filter(s=>!s.assignedTo).length;
   $('planStats').innerHTML=`
-    <div class="stat ${overdue?'s-red':'s-green'}"><div class="bar"></div><div class="lab">${TL('Overdue','เกินกำหนดตรวจ')}</div><div class="val">${overdue}</div><div class="sub">${TL('per each station cycle','ตามรอบของแต่ละสถานี')}</div></div>
-    <div class="stat ${soon?'s-amber':'s-green'}"><div class="bar"></div><div class="lab">${TL('Due soon (≤2 days)','ใกล้ครบกำหนด (≤2 วัน)')}</div><div class="val">${soon}</div><div class="sub">${TL('plan inspections ahead','ควรวางแผนตรวจ')}</div></div>
+    <div class="stat ${overdue?'s-red':'s-green'}"><div class="bar"></div><div class="lab">${TL('Missed last shift','พลาดกะก่อน')}</div><div class="val">${overdue}</div><div class="sub">${TL('2 inspections a day (day + night)','ตรวจ 2 ครั้ง/วัน (กลางวัน + กลางคืน)')}</div></div>
+    <div class="stat ${soon?'s-amber':'s-green'}"><div class="bar"></div><div class="lab">${TL('Due this shift','รอตรวจกะนี้')}</div><div class="val">${soon}</div><div class="sub">${shiftLabel(shiftOf().shift)} · ${TL('until','ถึง')} ${fmtTime(shiftOf().end)}</div></div>
     <div class="stat ${noAsg?'s-amber':'s-navy'}"><div class="bar"></div><div class="lab">${TL('Unassigned inspector','ยังไม่มอบหมายผู้ตรวจ')}</div><div class="val">${noAsg}</div><div class="sub">${TL('set in Admin','กำหนดได้ใน Admin')}</div></div>`;
   const list=planList(); const tb=$('planBody');
   if(!list.length){ tb.innerHTML=`<tr><td colspan="7"><div class="empty">${TL('No stations match the filters','ไม่พบสถานีตามเงื่อนไข')}</div></td></tr>`; return; }
@@ -1028,18 +1033,18 @@ function renderPlan(){
     <td class="mono">${esc(s.id)}<div style="font-size:11px;color:var(--muted)">${esc(s.name||'')}</div></td>
     <td>${esc(s.site||'')}</td>
     <td>${s.assignedToName?esc(s.assignedToName):`<span class="badge amber">${TL('Unassigned','ยังไม่มอบหมาย')}</span>`}</td>
-    <td>${TL('Every','ทุก')} ${freqOf(s)} ${TL('days','วัน')}</td>
+    <td>${shiftLabel(p.cur.shift)}</td>
     <td style="white-space:nowrap">${fmt(tsDate(s.lastInspectionAt))}</td>
-    <td style="white-space:nowrap">${p.due?fmtD(p.due):'—'}</td>
-    <td><span class="badge ${bc[p.status]}">${esc(planStatusLabel(p.status))}${p.status==='overdue'?` ${p.overBy}${TL('d','ว')}`:''}</span></td>
+    <td style="white-space:nowrap">${p.due?fmtTime(p.due):'—'}</td>
+    <td><span class="badge ${bc[p.status]}">${esc(planStatusLabel(p.status))}</span></td>
   </tr>`).join('');
 }
 function exportPlan(){
   const head=[TL('Station ID','รหัสสถานี'),TL('Station name','ชื่อสถานี'),TL('Site','ไซต์'),TL('Assignee','ผู้รับผิดชอบ'),
-    TL('Frequency (days)','ความถี่(วัน)'),TL('Last inspected','ตรวจล่าสุด'),TL('Due','ครบกำหนด'),TL('Status','สถานะ')];
-  const rows=[head,...planList().map(({s,p})=>[s.id,s.name||'',s.site||'',s.assignedToName||TL('(unassigned)','(ยังไม่มอบหมาย)'),freqOf(s),
-    fmt(tsDate(s.lastInspectionAt)),p.due?fmtD(p.due):'',
-    planStatusLabel(p.status)+(p.status==='overdue'?` (${p.overBy} ${TL('days','วัน')})`:'')])];
+    TL('Current shift','กะปัจจุบัน'),TL('Last inspected','ตรวจล่าสุด'),TL('Inspect by','ต้องตรวจภายใน'),TL('Status','สถานะ')];
+  const rows=[head,...planList().map(({s,p})=>[s.id,s.name||'',s.site||'',s.assignedToName||TL('(unassigned)','(ยังไม่มอบหมาย)'),shiftLabel(p.cur.shift),
+    fmt(tsDate(s.lastInspectionAt)),p.due?fmtTime(p.due):'',
+    planStatusLabel(p.status)])];
   exportExcel(rows,`FHS_plan_${isoDay()}.xlsx`);
 }
 
