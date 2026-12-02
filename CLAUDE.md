@@ -122,7 +122,10 @@ the BevChain bottle mark on a white tile. All are in the SW `CORE` list.
   data is only rendered after `SESSION_OK` resolves true, and a failed check sets `fhs_revoked` and
   reloads to the login gate with a message. `cacheFirst`'s fourth parameter `needed` is a list of indexes into
   `queries` (default `[0]`) that must all have cached docs before a cached render, so a half-cached page
-  isn't drawn — pass every query a page can edit against (admin passes `[0,1]`: stations + cameras).
+  isn't drawn. List the queries whose *missing* data would make the page misleading or let an edit drop
+  data (admin: `[0,1]` stations + cameras, since a station save writes its camera list; dashboard/report:
+  `[0,1]` stations + inspections). Firestore can't tell "cached but empty" from "not cached", so a
+  collection that is legitimately empty just means the page waits for the server.
 - **The `users` collection never touches the persistent cache**: every read/write of `users` goes through
   `privateDb(app)` (a second, memory-only Firestore), because user docs carry `passwordHash` + `salt`.
   Writes on back-office pages are wrapped so they wait for `SESSION_OK`. Logout calls
