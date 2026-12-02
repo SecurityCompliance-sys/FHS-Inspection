@@ -34,8 +34,8 @@ the page. When adding a page, make sure it is picked up by both scripts (they gl
 
 CI (`.github/workflows/ci.yml`) runs both on every push and PR. Keep it green.
 
-**Service-worker cache:** `sw.js` keeps a versioned cache (`const CACHE = "fhs-v11"`). After editing
-any file listed in its `CORE` array you **must bump the version** (`fhs-v11` → `fhs-v12`) or returning
+**Service-worker cache:** `sw.js` keeps a versioned cache (`const CACHE = "fhs-v12"`). After editing
+any file listed in its `CORE` array you **must bump the version** (`fhs-v12` → `fhs-v13`) or returning
 clients keep the stale copy. Navigations are network-first with a cache fallback, so an online user
 always gets fresh HTML; the cache matters for offline and for the CDN/library URLs.
 
