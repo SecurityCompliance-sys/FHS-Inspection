@@ -155,8 +155,12 @@ body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
 .hazard{display:none}
 
 /* header */
-.topbar{background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);
+.topbar{background:transparent;isolation:isolate;color:var(--ink);
   border-bottom:1px solid #fff;box-shadow:0 6px 24px rgba(43,111,176,.08);padding:12px 22px}
+/* Glass blur lives on a pseudo-element: backdrop-filter on .topbar itself would make it the containing
+   block for the position:fixed mobile nav (.fhs-liquid-nav), pinning the nav on top of the header. */
+.topbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+
 .topbar .right{color:var(--muted)}
 .topbar .right a{color:var(--ink)}
 .logo b{font-weight:600}

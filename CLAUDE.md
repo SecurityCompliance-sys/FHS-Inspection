@@ -34,8 +34,8 @@ the page. When adding a page, make sure it is picked up by both scripts (they gl
 
 CI (`.github/workflows/ci.yml`) runs both on every push and PR. Keep it green.
 
-**Service-worker cache:** `sw.js` keeps a versioned cache (`const CACHE = "fhs-v12"`). After editing
-any file listed in its `CORE` array you **must bump the version** (`fhs-v12` → `fhs-v13`) or returning
+**Service-worker cache:** `sw.js` keeps a versioned cache (`const CACHE = "fhs-vN"`). After editing
+any file listed in its `CORE` array you **must bump the version** (`fhs-vN` → `fhs-vN+1`) or returning
 clients keep the stale copy. Navigations are network-first with a cache fallback, so an online user
 always gets fresh HTML; the cache matters for offline and for the CDN/library URLs.
 
@@ -78,7 +78,10 @@ account was deactivated or demoted — don't reintroduce a bare `JSON.parse(sess
   the app; unrelated to the others.
 
 Pages link to each other through the `.fhs-liquid-nav` app switcher: in the header on desktop and
-as a floating bottom bar on narrow screens. The inspector handbook link lives in the footer of
+as a floating bottom bar on narrow screens. Never put `backdrop-filter`, `filter`, `transform` or
+`will-change` on `.topbar` (or any ancestor of the nav): it makes that element the containing block for
+the `position:fixed` bar, which then renders on top of the header instead of the bottom of the screen.
+Put header glass effects on `.topbar::before`. The inspector handbook link lives in the footer of
 `index.html` (the Inspection page), not in the app switcher.
 
 **Design system (v2, Dec 2026)** — light, sky-blue, rounded. Tokens: bg `#EEF2F7`, ink `#142235`,
