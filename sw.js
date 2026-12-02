@@ -17,9 +17,9 @@
  *   (ดาวน์โหลดไม่ครบ = ไม่เขียนเลย; Cache API ไม่มี transaction จึงไม่การันตีระดับการเขียน)
  * ==========================================================================*/
 
-const CACHE = "fhs-v28";
+const CACHE = "fhs-v29";
 const CDN_CACHE = "fhs-cdn-v1";       // URL ของ CDN มีเลขเวอร์ชันในตัว → เก็บข้ามการอัปเดตได้
-// core-hash: 3396caef8a02 (scripts/check.mjs ตรวจว่าตรงกับไฟล์ใน CORE; แก้ด้วย `npm run bump-sw`)
+// core-hash: 2f55dc3a7ed7 (scripts/check.mjs ตรวจว่าตรงกับไฟล์ใน CORE; แก้ด้วย `npm run bump-sw`)
 
 const CORE = [
   // หน้าเว็บทั้งหมด

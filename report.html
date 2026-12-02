@@ -448,7 +448,8 @@ function shiftSection(range){
   if(missed.length){
     h+=`<table><thead><tr><th>${TL('Station','สถานี')}</th><th>${TL('Site','ไซต์')}</th><th>${TL('Missed shifts','กะที่พลาด')}</th></tr></thead><tbody>`+
       missed.map(x=>`<tr><td class="mono">${esc(x.st.id)}</td><td>${esc(x.st.site||'')}</td><td>${x.miss}/${x.due}</td></tr>`).join('')+`</tbody></table>`;
-  } else if(shifts.length) h+=`<div class="ok-line">✓ ${TL('Every station was inspected in every shift','ทุกสถานีตรวจครบทุกกะ')}</div>`;
+  } else if(d.slots+n.slots>0) h+=`<div class="ok-line">✓ ${TL('Every station was inspected in every shift','ทุกสถานีตรวจครบทุกกะ')}</div>`;
+  else h+=`<div class="hint">${TL('No completed shifts to measure in this period yet','ยังไม่มีกะที่จบในช่วงนี้ให้วัดผล')}</div>`;
   return h+`</div>`;
 }
 
