@@ -199,6 +199,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--sky);box
 
 /* ---------- login ---------- */
 .login-hero{text-align:center;padding:34px 0 22px}
+.login-hero{position:relative}
+.lang-float{position:absolute;top:10px;right:0;min-width:48px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--sh)}
+.lang-float:hover{color:var(--sky-deep)}
 .login-hero .logo-card{display:inline-block;background:#fff;border-radius:22px;padding:14px 22px;box-shadow:var(--sh)}
 .login-hero .logo-card img{height:56px;width:auto;display:block}
 .login-hero h1{font-size:23px;font-weight:600;margin-top:20px}
@@ -312,6 +315,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--sky);box
 .menu{margin-top:16px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh);border:1px solid #fff;overflow:hidden}
 .menu a,.menu button{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border:none;background:none;font-size:14.5px;font-weight:500;text-decoration:none;color:var(--ink);cursor:pointer;text-align:left}
 .menu a+a,.menu a+button,.menu button+a,.menu button+button{border-top:1px solid var(--line)}
+.menu #pfLang .ic-b{font-size:13px;font-weight:700}
 .menu .ic-b{width:36px;height:36px;border-radius:12px;background:var(--sky-soft);color:var(--sky-deep);display:grid;place-items:center;flex:none}
 .menu .danger{color:var(--red)}.menu .danger .ic-b{background:var(--red-soft);color:var(--red)}
 .footer{text-align:center;font-size:11.5px;color:var(--muted);padding:22px 0 0}
@@ -359,7 +363,7 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
 </style>
 </head>
 <body>
-<a class="skip-link" href="#mainContent">ข้ามไปที่เนื้อหาหลัก</a>
+<a class="skip-link" href="#mainContent" data-i18n="skip_to_content">ข้ามไปที่เนื้อหาหลัก</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
   <symbol id="i-station" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="11" r="3.2"/><path d="M9 17.5h6"/></symbol>
@@ -396,23 +400,24 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
 
   <!-- LOADING -->
   <div class="screen on" id="scrLoading">
-    <div class="empty" style="padding-top:42vh"><div class="spinner dark" style="margin:0 auto 12px"></div>กำลังเชื่อมต่อระบบ…</div>
+    <div class="empty" style="padding-top:42vh"><div class="spinner dark" style="margin:0 auto 12px"></div><span data-i18n="ld_connect">กำลังเชื่อมต่อระบบ…</span></div>
   </div>
 
   <!-- LOGIN -->
   <div class="screen" id="scrLogin">
     <div class="login-hero">
+      <button type="button" id="langBtn" class="lang-btn lang-float">EN</button>
       <div class="logo-card"><img src="bevchain-logo.png" alt="BevChain Logistics"></div>
-      <h1>ตรวจสถานีหัวดับเพลิง</h1>
+      <h1 data-i18n="lg_title">ตรวจสถานีหัวดับเพลิง</h1>
       <p id="loginStationHint">เข้าสู่ระบบด้วยรหัสพนักงานของคุณ</p>
     </div>
     <div class="card"><div class="card-b">
       <div id="loginAlert" role="alert" aria-live="assertive"></div>
-      <div class="field"><label for="loginId">รหัสพนักงาน <span class="req">*</span></label><input type="text" id="loginId" placeholder="EMP-1023" autocomplete="username" class="mono" style="text-transform:uppercase" required></div>
-      <div class="field"><label for="loginPw">รหัสผ่าน <span class="req">*</span></label><input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password" required></div>
-      <button type="button" class="btn btn-primary" id="btnLogin">เข้าสู่ระบบ</button>
+      <div class="field"><label for="loginId"><span data-i18n="f_empid">รหัสพนักงาน</span> <span class="req">*</span></label><input type="text" id="loginId" placeholder="EMP-1023" autocomplete="username" class="mono" style="text-transform:uppercase" required></div>
+      <div class="field"><label for="loginPw"><span data-i18n="f_pw">รหัสผ่าน</span> <span class="req">*</span></label><input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password" required></div>
+      <button type="button" class="btn btn-primary" id="btnLogin" data-i18n="signin">เข้าสู่ระบบ</button>
     </div></div>
-    <div class="footer">BevChain Thailand · Security &amp; Compliance<div class="footer-links"><a href="dashboard.html">เข้าระบบหลังบ้าน</a><a href="manual-inspector.html">คู่มือผู้ตรวจ</a></div></div>
+    <div class="footer">BevChain Thailand · Security &amp; Compliance<div class="footer-links"><a href="dashboard.html" data-i18n="lk_back">เข้าระบบหลังบ้าน</a><a href="manual-inspector.html" data-i18n="lk_manual">คู่มือผู้ตรวจ</a></div></div>
   </div>
 
   <!-- HOME -->
@@ -420,8 +425,8 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
     <div class="brandline"><img src="bevchain-logo.png" alt="BevChain Logistics"><span>FHS Inspection</span></div>
     <div class="home-top">
       <div class="avatar" id="homeAvatar">?</div>
-      <div class="who"><small>สวัสดี</small><b id="homeName">—</b></div>
-      <button type="button" class="round-btn" id="homeBell" aria-label="สถานีที่พลาดกะก่อน"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot" id="bellDot" hidden></span></button>
+      <div class="who"><small data-i18n="hm_hello">สวัสดี</small><b id="homeName">—</b></div>
+      <button type="button" class="round-btn" id="homeBell" aria-label="สถานีที่พลาดกะก่อน" data-i18n-aria="hm_bell"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot" id="bellDot" hidden></span></button>
     </div>
     <div class="remind" id="remind">
       <div class="remind-row">
@@ -431,14 +436,14 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
       </div>
       <div class="search">
         <svg class="ic"><use href="#i-search"/></svg>
-        <input type="text" id="homeStation" placeholder="พิมพ์รหัสสถานี เช่น FHC-EX-01" autocomplete="off" aria-label="รหัสสถานี">
-        <button type="button" class="go" id="homeGo" aria-label="ไปที่สถานี"><svg class="ic"><use href="#i-arrow"/></svg></button>
+        <input type="text" id="homeStation" placeholder="พิมพ์รหัสสถานี เช่น FHC-EX-01" autocomplete="off" aria-label="รหัสสถานี" data-i18n-ph="hm_ph" data-i18n-aria="f_station">
+        <button type="button" class="go" id="homeGo" aria-label="ไปที่สถานี" data-i18n-aria="go_station"><svg class="ic"><use href="#i-arrow"/></svg></button>
       </div>
     </div>
     <div class="chips" id="homeChips" style="margin-top:18px"></div>
-    <div class="sec-h"><h2 id="myTitle">งานของฉัน</h2><button type="button" class="linkbtn" data-nav="stations">ดูทั้งหมด <svg class="ic" style="width:16px;height:16px"><use href="#i-dbl"/></svg></button></div>
+    <div class="sec-h"><h2 id="myTitle">งานของฉัน</h2><button type="button" class="linkbtn" data-nav="stations"><span data-i18n="see_all">ดูทั้งหมด</span> <svg class="ic" style="width:16px;height:16px"><use href="#i-dbl"/></svg></button></div>
     <div class="hscroll" id="myStations"><div class="empty">กำลังโหลด…</div></div>
-    <div class="sec-h" style="margin-top:6px"><h2>ตรวจล่าสุด</h2><button type="button" class="linkbtn" data-nav="history">ดูทั้งหมด <svg class="ic" style="width:16px;height:16px"><use href="#i-dbl"/></svg></button></div>
+    <div class="sec-h" style="margin-top:6px"><h2 data-i18n="hm_recent">ตรวจล่าสุด</h2><button type="button" class="linkbtn" data-nav="history"><span data-i18n="see_all">ดูทั้งหมด</span> <svg class="ic" style="width:16px;height:16px"><use href="#i-dbl"/></svg></button></div>
     <div id="homeRecent"><div class="empty">กำลังโหลด…</div></div>
   </div>
 
@@ -447,14 +452,14 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
     <div class="home-top" style="margin-bottom:14px">
       <div class="search" style="flex:1">
         <svg class="ic"><use href="#i-search"/></svg>
-        <input type="text" id="stSearch" placeholder="ค้นหารหัส/ชื่อสถานี" autocomplete="off" aria-label="ค้นหาสถานี">
+        <input type="text" id="stSearch" placeholder="ค้นหารหัส/ชื่อสถานี" autocomplete="off" aria-label="ค้นหาสถานี" data-i18n-ph="st_ph" data-i18n-aria="st_search">
       </div>
       <div class="avatar" id="stAvatar">?</div>
     </div>
-    <div class="seg" id="stScope" role="group" aria-label="ขอบเขตสถานี"><button type="button" data-v="mine" class="on" aria-pressed="true">งานของฉัน</button><button type="button" data-v="site" aria-pressed="false">ทั้งไซต์</button></div>
+    <div class="seg" id="stScope" role="group" aria-label="ขอบเขตสถานี" data-i18n-aria="st_scope"><button type="button" data-v="mine" class="on" aria-pressed="true">งานของฉัน</button><button type="button" data-v="site" aria-pressed="false" data-i18n="st_site">ทั้งไซต์</button></div>
     <div class="toolbar">
-      <span style="display:flex;align-items:center;gap:6px"><svg class="ic" style="width:18px;height:18px"><use href="#i-list"/></svg>เรียงตาม</span>
-      <select id="stSort" aria-label="เรียงตาม"><option value="due">ต้องตรวจก่อน</option><option value="name">รหัสสถานี</option><option value="last">ตรวจล่าสุด</option></select>
+      <span style="display:flex;align-items:center;gap:6px"><svg class="ic" style="width:18px;height:18px"><use href="#i-list"/></svg><span data-i18n="sort_by">เรียงตาม</span></span>
+      <select id="stSort" aria-label="เรียงตาม" data-i18n-aria="sort_by"><option value="due" data-i18n="st_o_due">ต้องตรวจก่อน</option><option value="name" data-i18n="st_o_name">รหัสสถานี</option><option value="last" data-i18n="st_o_last">ตรวจล่าสุด</option></select>
     </div>
     <div class="chips" id="stChips"></div>
     <div class="count" id="stCount"></div>
@@ -463,7 +468,7 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
 
   <!-- HISTORY -->
   <div class="screen" id="scrHistory">
-    <div class="page-h"><h1>ประวัติการตรวจของฉัน</h1></div>
+    <div class="page-h"><h1 data-i18n="hi_title">ประวัติการตรวจของฉัน</h1></div>
     <div class="chips" id="hiChips"></div>
     <div class="count" id="hiCount"></div>
     <div id="hiList"></div>
@@ -477,30 +482,31 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
       <p id="pfMeta">—</p>
     </div>
     <div class="stats">
-      <div><b id="pfMonth">0</b><span>ตรวจเดือนนี้</span></div>
-      <div><b id="pfRate">–</b><span>อัตราผ่าน</span></div>
-      <div><b id="pfMine">0</b><span>สถานีที่ดูแล</span></div>
+      <div><b id="pfMonth">0</b><span data-i18n="pf_month">ตรวจเดือนนี้</span></div>
+      <div><b id="pfRate">–</b><span data-i18n="pf_rate">อัตราผ่าน</span></div>
+      <div><b id="pfMine">0</b><span data-i18n="pf_mine">สถานีที่ดูแล</span></div>
     </div>
     <div class="menu">
-      <a href="dashboard.html" id="pfBack"><span class="ic-b"><svg class="ic"><use href="#i-grid"/></svg></span>เข้าระบบหลังบ้าน (Dashboard / Admin)</a>
-      <a href="manual-inspector.html"><span class="ic-b"><svg class="ic"><use href="#i-note"/></svg></span>คู่มือผู้ตรวจ</a>
-      <button type="button" id="btnLogout" class="danger"><span class="ic-b"><svg class="ic"><use href="#i-logout"/></svg></span>ออกจากระบบ</button>
+      <a href="dashboard.html" id="pfBack"><span class="ic-b"><svg class="ic"><use href="#i-grid"/></svg></span><span data-i18n="pf_back">เข้าระบบหลังบ้าน (Dashboard / Admin)</span></a>
+      <a href="manual-inspector.html"><span class="ic-b"><svg class="ic"><use href="#i-note"/></svg></span><span data-i18n="lk_manual">คู่มือผู้ตรวจ</span></a>
+      <button type="button" class="lang-btn-row" id="pfLang"><span class="ic-b" aria-hidden="true">Aa</span><span data-i18n="pf_lang">ภาษา: ไทย → English</span></button>
+      <button type="button" id="btnLogout" class="danger"><span class="ic-b"><svg class="ic"><use href="#i-logout"/></svg></span><span data-i18n="pf_logout">ออกจากระบบ</span></button>
     </div>
     <div class="footer"><img src="bevchain-logo.png" alt="BevChain Logistics"><br>BevChain Thailand · Security &amp; Compliance Dept.<br>Fire Hose Station Inspection System v2.1 · 02/12/2026</div>
   </div>
 
   <!-- SCAN -->
   <div class="screen" id="scrScan">
-    <div class="page-h"><h1>สแกน QR สถานี</h1></div>
+    <div class="page-h"><h1 data-i18n="sc_title">สแกน QR สถานี</h1></div>
     <div class="scan-region" id="scanArea"><div id="reader"></div></div>
     <div id="scanMsg" style="margin-top:12px" aria-live="polite"></div>
-    <button type="button" class="btn btn-primary" id="btnStartScan" style="margin-top:14px;display:none"><svg class="ic"><use href="#i-scan"/></svg>เปิดกล้องสแกนอีกครั้ง</button>
-    <button type="button" class="btn btn-ghost" id="btnNfc" style="margin-top:12px;display:none"><svg class="ic"><use href="#i-nfc"/></svg>แตะป้าย NFC</button>
-    <div class="sec-h"><h2>หรือพิมพ์รหัสสถานีเอง</h2></div>
+    <button type="button" class="btn btn-primary" id="btnStartScan" style="margin-top:14px;display:none"><svg class="ic"><use href="#i-scan"/></svg><span data-i18n="sc_again">เปิดกล้องสแกนอีกครั้ง</span></button>
+    <button type="button" class="btn btn-ghost" id="btnNfc" style="margin-top:12px;display:none"><svg class="ic"><use href="#i-nfc"/></svg><span data-i18n="sc_nfc">แตะป้าย NFC</span></button>
+    <div class="sec-h"><h2 data-i18n="sc_manual">หรือพิมพ์รหัสสถานีเอง</h2></div>
     <div class="search">
       <svg class="ic"><use href="#i-search"/></svg>
-      <input type="text" id="manualStation" placeholder="FHC-EX-01" autocomplete="off" aria-label="รหัสสถานี">
-      <button type="button" class="go" id="btnManualGo" aria-label="ไปที่สถานี"><svg class="ic"><use href="#i-arrow"/></svg></button>
+      <input type="text" id="manualStation" placeholder="FHC-EX-01" autocomplete="off" aria-label="รหัสสถานี" data-i18n-aria="f_station">
+      <button type="button" class="go" id="btnManualGo" aria-label="ไปที่สถานี" data-i18n-aria="go_station"><svg class="ic"><use href="#i-arrow"/></svg></button>
     </div>
   </div>
 
@@ -511,21 +517,21 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
   <div class="screen" id="scrSuccess">
     <div class="success-wrap">
       <div class="tick"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div>
-      <h2>บันทึกการตรวจแล้ว</h2>
+      <h2 data-i18n="su_title">บันทึกการตรวจแล้ว</h2>
       <p class="ref" id="successRef"></p>
     </div>
     <div id="successSummary" style="margin-top:8px"></div>
-    <button type="button" class="btn btn-primary" id="btnScanNext" style="margin-top:18px"><svg class="ic"><use href="#i-scan"/></svg>สแกนสถานีถัดไป</button>
-    <button type="button" class="btn btn-ghost" id="btnGoHome" style="margin-top:10px">กลับหน้าแรก</button>
+    <button type="button" class="btn btn-primary" id="btnScanNext" style="margin-top:18px"><svg class="ic"><use href="#i-scan"/></svg><span data-i18n="su_next">สแกนสถานีถัดไป</span></button>
+    <button type="button" class="btn btn-ghost" id="btnGoHome" style="margin-top:10px" data-i18n="su_home">กลับหน้าแรก</button>
   </div>
 </main></div>
 
-<nav class="bnav hide" id="bnav" aria-label="เมนูหลัก">
-  <button type="button" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>หน้าแรก</button>
-  <button type="button" data-nav="stations"><svg class="ic"><use href="#i-station"/></svg>สถานี</button>
-  <button type="button" data-nav="scan" aria-label="สแกน QR"><span class="scan-fab"><svg class="ic"><use href="#i-scan"/></svg></span></button>
-  <button type="button" data-nav="history"><svg class="ic"><use href="#i-history"/></svg>ประวัติ</button>
-  <button type="button" data-nav="profile"><svg class="ic"><use href="#i-user"/></svg>โปรไฟล์</button>
+<nav class="bnav hide" id="bnav" aria-label="เมนูหลัก" data-i18n-aria="nav_main">
+  <button type="button" data-nav="home"><svg class="ic"><use href="#i-home"/></svg><span data-i18n="nv_home">หน้าแรก</span></button>
+  <button type="button" data-nav="stations"><svg class="ic"><use href="#i-station"/></svg><span data-i18n="nv_stations">สถานี</span></button>
+  <button type="button" data-nav="scan" aria-label="สแกน QR" data-i18n-aria="nv_scan"><span class="scan-fab"><svg class="ic"><use href="#i-scan"/></svg></span></button>
+  <button type="button" data-nav="history"><svg class="ic"><use href="#i-history"/></svg><span data-i18n="nv_history">ประวัติ</span></button>
+  <button type="button" data-nav="profile"><svg class="ic"><use href="#i-user"/></svg><span data-i18n="nv_profile">โปรไฟล์</span></button>
 </nav>
 
 <script type="module">
@@ -539,6 +545,7 @@ import { doc, getDoc, collection, serverTimestamp, writeBatch, getDocs, getDocsF
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, EXAMPLE_CAPTIONS, isPlaceholder } from './src/config.js';
 import { esc, cld, thumb, haversine, toast, store, tsDate, prefersReducedMotion, openDb, privateDb, wipeLocalData, signIn,
          shiftOf, prevShift, stationShiftStatus, fmtTime } from './src/shared.js';
+import { createI18n, mergeDict } from './src/i18n.js';
 
 const GPS_WARN_METERS = RULES.gpsWarnMeters;        // รัศมีที่ยอมให้บันทึกผล (A5)
 const PRESSURE_MIN = RULES.pressureMin, PRESSURE_MAX = RULES.pressureMax;  // ช่วงแรงดันปกติ (I7)
@@ -551,20 +558,55 @@ const app = initializeApp(FIREBASE_CONFIG);
 const db = openDb(app);
 const udb = privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
 
+/* ===== i18n (TH/EN) — คีย์ fhs_lang ใช้ร่วมกับหน้าอื่น =====
+ * ข้อความใน markup ใช้ data-i18n, ข้อความที่ JS สร้างใช้ TL('English','ไทย') — ❌ ห้ามตั้งชื่อ L
+ * ค่าที่บันทึกลง Firestore (ผลตรวจ/เคส) ไม่ขึ้นกับภาษา — แปลเฉพาะสิ่งที่แสดงบนจอ */
+const i18n = createI18n(mergeDict({
+  th: {
+    ld_connect:'กำลังเชื่อมต่อระบบ…', lg_title:'ตรวจสถานีหัวดับเพลิง', lk_back:'เข้าระบบหลังบ้าน', lk_manual:'คู่มือผู้ตรวจ',
+    hm_hello:'สวัสดี', hm_bell:'สถานีที่พลาดกะก่อน', hm_ph:'พิมพ์รหัสสถานี เช่น FHC-EX-01', f_station:'รหัสสถานี', go_station:'ไปที่สถานี',
+    see_all:'ดูทั้งหมด', hm_recent:'ตรวจล่าสุด',
+    st_ph:'ค้นหารหัส/ชื่อสถานี', st_search:'ค้นหาสถานี', st_scope:'ขอบเขตสถานี', st_site:'ทั้งไซต์', sort_by:'เรียงตาม',
+    st_o_due:'ต้องตรวจก่อน', st_o_name:'รหัสสถานี', st_o_last:'ตรวจล่าสุด',
+    hi_title:'ประวัติการตรวจของฉัน', pf_month:'ตรวจเดือนนี้', pf_rate:'อัตราผ่าน', pf_mine:'สถานีที่ดูแล',
+    pf_back:'เข้าระบบหลังบ้าน (Dashboard / Admin)', pf_lang:'ภาษา: ไทย → English', pf_logout:'ออกจากระบบ',
+    sc_title:'สแกน QR สถานี', sc_again:'เปิดกล้องสแกนอีกครั้ง', sc_nfc:'แตะป้าย NFC', sc_manual:'หรือพิมพ์รหัสสถานีเอง',
+    su_title:'บันทึกการตรวจแล้ว', su_next:'สแกนสถานีถัดไป', su_home:'กลับหน้าแรก',
+    nav_main:'เมนูหลัก', nv_home:'หน้าแรก', nv_stations:'สถานี', nv_scan:'สแกน QR', nv_history:'ประวัติ', nv_profile:'โปรไฟล์',
+    ex_close:'ปิดรูปตัวอย่าง', cam_label:'กล้องถ่ายรูปหลักฐาน', cam_native:'ใช้กล้อง<br>ของเครื่อง', cam_shot:'ถ่ายรูป', cam_done:'เสร็จ ✓',
+  },
+  en: {
+    ld_connect:'Connecting…', lg_title:'Fire hose station inspection', lk_back:'Back office', lk_manual:'Inspector handbook',
+    hm_hello:'Hello', hm_bell:'Stations that missed the last shift', hm_ph:'Type a station ID, e.g. FHC-EX-01', f_station:'Station ID', go_station:'Go to station',
+    see_all:'See all', hm_recent:'Recent inspections',
+    st_ph:'Search station ID or name', st_search:'Search stations', st_scope:'Station scope', st_site:'Whole site', sort_by:'Sort by',
+    st_o_due:'Most urgent', st_o_name:'Station ID', st_o_last:'Last inspected',
+    hi_title:'My inspection history', pf_month:'This month', pf_rate:'Pass rate', pf_mine:'My stations',
+    pf_back:'Back office (Dashboard / Admin)', pf_lang:'Language: English → ไทย', pf_logout:'Sign out',
+    sc_title:'Scan station QR', sc_again:'Open the scanner again', sc_nfc:'Tap an NFC tag', sc_manual:'Or type the station ID',
+    su_title:'Inspection saved', su_next:'Scan the next station', su_home:'Back to home',
+    nav_main:'Main menu', nv_home:'Home', nv_stations:'Stations', nv_scan:'Scan QR', nv_history:'History', nv_profile:'Profile',
+    ex_close:'Close example photo', cam_label:'Evidence camera', cam_native:'Use phone<br>camera', cam_shot:'Take photo', cam_done:'Done ✓',
+  },
+}), { onChange: () => langChanged() });
+const TL = (en, th) => i18n.TL(en, th);
+const LOC = () => i18n.lang==='en' ? 'en-GB' : 'th-TH';   // locale ของวันที่บนจอ
+
 /* ---------- checklist definition (B1–B13) ---------- */
 const CHECKLIST = [
-  {code:'B1', label:'ตู้/สถานีเข้าถึงได้ ไม่มีของวางบัง'},
-  {code:'B2', label:'กระจก/ประตูตู้สมบูรณ์ (กรณี break-glass)'},
-  {code:'B3', label:'สายดับเพลิงครบ ไม่ชำรุด/ไม่ขึ้นรา/ไม่รั่ว'},
-  {code:'B4', label:'หัวฉีดทองเหลืองอยู่ครบ', brass:true},
-  {code:'B5', label:'วาล์ว/landing valve ใช้งานได้ ไม่เป็นสนิม ไม่รั่ว'},
-  {code:'B6', label:'ข้อต่อ/coupling สมบูรณ์'},
-  {code:'B7', label:'ป้าย/สัญลักษณ์มองเห็นชัด'},
-  {code:'B8', label:'ไฟส่องสว่างบริเวณเพียงพอ'},
-  {code:'B11',label:'ป้ายวันตรวจล่าสุด / tag อัปเดต'},
-  {code:'B12',label:'ถังดับเพลิงข้างเคียง (ถ้ามี) แรงดัน+วันหมดอายุปกติ'},
-  {code:'B13',label:'ขวาน/อุปกรณ์เสริมในตู้ครบ'},
+  {code:'B1', label:'ตู้/สถานีเข้าถึงได้ ไม่มีของวางบัง', en:'Cabinet/station accessible, nothing blocking it'},
+  {code:'B2', label:'กระจก/ประตูตู้สมบูรณ์ (กรณี break-glass)', en:'Cabinet glass/door intact (break-glass type)'},
+  {code:'B3', label:'สายดับเพลิงครบ ไม่ชำรุด/ไม่ขึ้นรา/ไม่รั่ว', en:'Hose complete — no damage, mould or leaks'},
+  {code:'B4', label:'หัวฉีดทองเหลืองอยู่ครบ', en:'Brass nozzle present', brass:true},
+  {code:'B5', label:'วาล์ว/landing valve ใช้งานได้ ไม่เป็นสนิม ไม่รั่ว', en:'Valve / landing valve works — no rust, no leaks'},
+  {code:'B6', label:'ข้อต่อ/coupling สมบูรณ์', en:'Coupling intact'},
+  {code:'B7', label:'ป้าย/สัญลักษณ์มองเห็นชัด', en:'Signs and markings clearly visible'},
+  {code:'B8', label:'ไฟส่องสว่างบริเวณเพียงพอ', en:'Area lighting sufficient'},
+  {code:'B11',label:'ป้ายวันตรวจล่าสุด / tag อัปเดต', en:'Last-inspection tag up to date'},
+  {code:'B12',label:'ถังดับเพลิงข้างเคียง (ถ้ามี) แรงดัน+วันหมดอายุปกติ', en:'Nearby extinguisher (if any): pressure and expiry OK'},
+  {code:'B13',label:'ขวาน/อุปกรณ์เสริมในตู้ครบ', en:'Axe and cabinet accessories complete'},
 ];
+const clLabel = c => TL(c.en, c.label);
 
 /* ---------- state ---------- */
 let CURRENT_USER = null, CURRENT_STATION = null;
@@ -607,12 +649,12 @@ async function doLogin(){
   const id = $('loginId').value.trim().toUpperCase();
   const pw = $('loginPw').value;
   const alertBox = $('loginAlert'); alertBox.innerHTML='';
-  if(!id||!pw){ alertBox.innerHTML='<div class="alert err">กรุณากรอกรหัสพนักงานและรหัสผ่าน</div>'; return; }
+  if(!id||!pw){ alertBox.innerHTML=`<div class="alert err">${esc(TL('Enter your employee ID and password','กรุณากรอกรหัสพนักงานและรหัสผ่าน'))}</div>`; return; }
   const btn=$('btnLogin'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>';
   try{
     // ตรวจครบทุกอย่างใน signIn (src/shared.js): บัญชีถูกระงับ, ล็อกชั่วคราว, รหัสผิดเกินกำหนด, role
     // viewer เป็นสิทธิ์ดูอย่างเดียว — เข้าหน้าส่งผลตรวจไม่ได้
-    const u = await signIn(udb, id, pw, INSPECT_ROLES);
+    const u = await signIn(udb, id, pw, INSPECT_ROLES, TL);
     CURRENT_USER = u;
     SESSION_OK = Promise.resolve(true);   // เพิ่งผ่าน signIn — ล้างผลตรวจ session เก่าที่ไม่ผ่าน
     saveUser(CURRENT_USER);
@@ -620,7 +662,7 @@ async function doLogin(){
     DATA.loaded=false; afterLogin();
   }catch(e){
     alertBox.innerHTML = `<div class="alert err">${esc(e.message)}</div>`;
-  }finally{ btn.disabled=false; btn.textContent='เข้าสู่ระบบ'; }
+  }finally{ btn.disabled=false; btn.textContent=i18n.t('signin'); }
 }
 function renderWho(){
   if(!CURRENT_USER) return;
@@ -650,11 +692,11 @@ function verifySavedUser(u){
       CURRENT_USER = { id:u.id, name:x.name||u.id, role:x.role||'inspector', site:x.site||'' };
       saveUser(CURRENT_USER, true); renderWho(); return true;   // true = คงเวลาหมดอายุเดิม (ไม่ต่ออายุทุกครั้งที่เปิดแอป)
     }
-    return signOutWith('บัญชีนี้ถูกระงับหรือไม่มีสิทธิ์ส่งผลตรวจแล้ว — กรุณาติดต่อผู้ดูแลระบบ');
+    return signOutWith(TL('This account is disabled or can no longer submit inspections — contact your administrator','บัญชีนี้ถูกระงับหรือไม่มีสิทธิ์ส่งผลตรวจแล้ว — กรุณาติดต่อผู้ดูแลระบบ'));
   }).catch(()=>{
     // ออฟไลน์จริง: ใช้ session เดิมไปก่อน (ผ่านการตรวจ role ตอนอ่านจากเครื่องแล้ว) — error อื่นถือว่าไม่ผ่าน
     if(navigator.onLine===false) return true;
-    return signOutWith('ตรวจสอบสิทธิ์ไม่สำเร็จ — กรุณาเข้าสู่ระบบใหม่');
+    return signOutWith(TL("Couldn't verify your access — please sign in again",'ตรวจสอบสิทธิ์ไม่สำเร็จ — กรุณาเข้าสู่ระบบใหม่'));
   });
 }
 function signOutWith(msg){
@@ -683,19 +725,19 @@ async function loadStation(stationId){
 /* ============ GPS (A3–A5) ============ */
 function captureGPS(){
   const el=$('gpsBox'); if(!el) return;
-  el.className='gps wait'; el.innerHTML='<span class="dot"></span>กำลังระบุตำแหน่ง GPS…';
-  if(!navigator.geolocation){ el.className='gps warn'; el.innerHTML='<span class="dot"></span>อุปกรณ์ไม่รองรับ GPS'; return; }
+  el.className='gps wait'; el.innerHTML='<span class="dot"></span>'+esc(TL('Getting your GPS position…','กำลังระบุตำแหน่ง GPS…'));
+  if(!navigator.geolocation){ el.className='gps warn'; el.innerHTML='<span class="dot"></span>'+esc(TL("This device doesn't support GPS",'อุปกรณ์ไม่รองรับ GPS')); return; }
   navigator.geolocation.getCurrentPosition(pos=>{
     gps.lat=pos.coords.latitude; gps.lng=pos.coords.longitude;
     if(CURRENT_STATION.gps && CURRENT_STATION.gps.lat){
       gps.distance = haversine(gps.lat,gps.lng,CURRENT_STATION.gps.lat,CURRENT_STATION.gps.lng);
       gps.ok = gps.distance <= GPS_WARN_METERS;
       el.className = gps.ok?'gps ok':'gps warn';
-      el.innerHTML = `<span class="dot"></span>${gps.ok?'อยู่ที่สถานี':'⚠ ห่างจากสถานี'} · ${gps.distance} ม.`;
+      el.innerHTML = `<span class="dot"></span>${gps.ok?TL('At the station','อยู่ที่สถานี'):TL('⚠ Away from the station','⚠ ห่างจากสถานี')} · ${gps.distance} ${TL('m','ม.')}`;
     }else{
-      gps.ok=true; el.className='gps ok'; el.innerHTML='<span class="dot"></span>บันทึกพิกัดแล้ว (สถานียังไม่ตั้งพิกัดอ้างอิง)';
+      gps.ok=true; el.className='gps ok'; el.innerHTML='<span class="dot"></span>'+esc(TL('Position recorded (station has no reference coordinates yet)','บันทึกพิกัดแล้ว (สถานียังไม่ตั้งพิกัดอ้างอิง)'));
     }
-  },()=>{ el.className='gps warn'; el.innerHTML='<span class="dot"></span>⚠ ไม่สามารถเข้าถึง GPS — ตรวจต่อได้แต่ไม่มีพิกัดยืนยัน'; },{enableHighAccuracy:true,timeout:10000});
+  },()=>{ el.className='gps warn'; el.innerHTML='<span class="dot"></span>'+esc(TL("⚠ Can't access GPS — you can continue, but without a confirmed position",'⚠ ไม่สามารถเข้าถึง GPS — ตรวจต่อได้แต่ไม่มีพิกัดยืนยัน')); },{enableHighAccuracy:true,timeout:10000});
 }
 
 /* ============ RENDER INSPECTION FORM ============ */
@@ -705,7 +747,7 @@ async function enterInspection(){
   let d=loadDraft(s.id);
   if(d?.submitId && await alreadySaved(d.submitId)){
     const now=loadDraft(s.id);   // อ่านใหม่ — ระหว่างรออีกแท็บอาจเริ่ม draft ใหม่ของสถานีเดียวกันแล้ว
-    if(now?.submitId===d.submitId){ clearDraft(s.id); d=null; toast('ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว'); }
+    if(now?.submitId===d.submitId){ clearDraft(s.id); d=null; toast(TL("This station's previous inspection has already been saved",'ผลตรวจครั้งก่อนของสถานีนี้บันทึกเรียบร้อยแล้ว')); }
     else d=now;
   }
   if(CURRENT_STATION!==s) return;   // ระหว่างรอ ผู้ตรวจเปลี่ยนไปสถานีอื่นแล้ว
@@ -723,41 +765,41 @@ async function enterInspection(){
       : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64708A" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6"/></svg>';
     return `<div class="eq" data-eqid="${esc(e.id)}">
       <div class="eq-ic ${e.isBrass?'brass':''}">${ic}</div>
-      <div class="eq-info"><b>${esc(e.name)}</b><span>${esc(e.type||'อุปกรณ์')}${e.isBrass?' · ทองเหลือง':''}${e.lastSeenAt?' · เห็นล่าสุดแล้ว':''}</span></div>
-      <div class="eq-stat" role="group" aria-label="สถานะ: ${esc(e.name)}">
-        <button type="button" data-eq="${esc(e.id)}" data-v="present" title="อยู่ครบ" aria-pressed="false" aria-label="${esc(e.name)} — อยู่ครบ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"/></svg></button>
-        <button type="button" data-eq="${esc(e.id)}" data-v="damaged" title="ชำรุด" aria-pressed="false" aria-label="${esc(e.name)} — ชำรุด"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></button>
-        <button type="button" data-eq="${esc(e.id)}" data-v="missing" title="หาย" aria-pressed="false" aria-label="${esc(e.name)} — หาย"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      <div class="eq-info"><b>${esc(e.name)}</b><span>${esc(e.type||TL('Equipment','อุปกรณ์'))}${e.isBrass?' · '+TL('brass','ทองเหลือง'):''}${e.lastSeenAt?' · '+TL('seen before','เห็นล่าสุดแล้ว'):''}</span></div>
+      <div class="eq-stat" role="group" aria-label="${esc(TL('Status','สถานะ'))}: ${esc(e.name)}">
+        <button type="button" data-eq="${esc(e.id)}" data-v="present" title="${esc(TL('Present','อยู่ครบ'))}" aria-pressed="false" aria-label="${esc(e.name)} — ${esc(TL('Present','อยู่ครบ'))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"/></svg></button>
+        <button type="button" data-eq="${esc(e.id)}" data-v="damaged" title="${esc(TL('Damaged','ชำรุด'))}" aria-pressed="false" aria-label="${esc(e.name)} — ${esc(TL('Damaged','ชำรุด'))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></button>
+        <button type="button" data-eq="${esc(e.id)}" data-v="missing" title="${esc(TL('Missing','หาย'))}" aria-pressed="false" aria-label="${esc(e.name)} — ${esc(TL('Missing','หาย'))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div></div>`;
-  }).join('') || '<p class="hint">สถานีนี้ยังไม่ได้ลงทะเบียนอุปกรณ์ใน Admin</p>';
+  }).join('') || `<p class="hint">${esc(TL('No equipment registered for this station in Admin yet','สถานีนี้ยังไม่ได้ลงทะเบียนอุปกรณ์ใน Admin'))}</p>`;
 
   const clRows = CHECKLIST.map(c=>`
     <div class="cl-item">
-      <div class="cl-top"><span class="cl-code ${c.brass?'brass':''}">${c.code}</span><span class="cl-label">${esc(c.label)}${REF_IMAGES[c.code]?` <button type="button" class="ex-btn" data-ex="${esc(c.code)}" aria-label="ดูรูปตัวอย่างอุปกรณ์ข้อ ${esc(c.code)}">📷 ดูตัวอย่าง</button>`:''}</span></div>
-      <div class="cl-buttons" role="group" aria-label="ผลการตรวจข้อ ${esc(c.code)}: ${esc(c.label)}">
-        <button type="button" class="tog" data-cl="${c.code}" data-v="pass" aria-pressed="false">ผ่าน</button>
-        <button type="button" class="tog" data-cl="${c.code}" data-v="fail" aria-pressed="false">ไม่ผ่าน</button>
+      <div class="cl-top"><span class="cl-code ${c.brass?'brass':''}">${c.code}</span><span class="cl-label">${esc(clLabel(c))}${REF_IMAGES[c.code]?` <button type="button" class="ex-btn" data-ex="${esc(c.code)}" aria-label="${esc(TL('View example photo for item','ดูรูปตัวอย่างอุปกรณ์ข้อ'))} ${esc(c.code)}">📷 ${esc(TL('Example','ดูตัวอย่าง'))}</button>`:''}</span></div>
+      <div class="cl-buttons" role="group" aria-label="${esc(TL('Result for item','ผลการตรวจข้อ'))} ${esc(c.code)}: ${esc(clLabel(c))}">
+        <button type="button" class="tog" data-cl="${c.code}" data-v="pass" aria-pressed="false">${esc(TL('Pass','ผ่าน'))}</button>
+        <button type="button" class="tog" data-cl="${c.code}" data-v="fail" aria-pressed="false">${esc(TL('Fail','ไม่ผ่าน'))}</button>
         <button type="button" class="tog" data-cl="${c.code}" data-v="na" aria-pressed="false">N/A</button>
       </div>
-      <div class="cl-note" id="note-${c.code}"><label class="sr-only" for="notein-${c.code}">หมายเหตุข้อ ${esc(c.code)}</label><input type="text" id="notein-${c.code}" placeholder="หมายเหตุ ${esc(c.code)}…"></div>
+      <div class="cl-note" id="note-${c.code}"><label class="sr-only" for="notein-${c.code}">${esc(TL('Note for item','หมายเหตุข้อ'))} ${esc(c.code)}</label><input type="text" id="notein-${c.code}" placeholder="${esc(TL('Note','หมายเหตุ'))} ${esc(c.code)}…"></div>
     </div>`).join('');
 
   const p=planInfo(s);
-  const lastRes = s.lastResult==='pass'?'<span style="color:var(--green)">ผ่าน</span>':s.lastResult?'<span style="color:var(--red)">ไม่ผ่าน</span>':'—';
+  const lastRes = s.lastResult==='pass'?`<span style="color:var(--green)">${esc(TL('Pass','ผ่าน'))}</span>`:s.lastResult?`<span style="color:var(--red)">${esc(TL('Fail','ไม่ผ่าน'))}</span>`:'—';
   const eqList=(s.equipment||[]);
   const brassN=eqList.filter(e=>e.isBrass).length;
   const eqInfo=eqList.map(e=>`<div class="eq"><div class="eq-ic ${e.isBrass?'brass':''}"><svg class="ic" style="width:18px;height:18px;color:${e.isBrass?'var(--amber)':'var(--ink-2)'}"><use href="#i-${e.isBrass?'fire':'box'}"/></svg></div>
-      <div class="eq-info"><b>${esc(e.name)}</b><span>${e.lastSeenAt?'เห็นล่าสุด '+esc(fmtDT(tsDate(e.lastSeenAt)))+(e.lastSeenBy?' · '+esc(e.lastSeenBy):''):'ยังไม่มีบันทึก'}</span></div>
-      ${e.status&&e.status!=='present'?`<span class="tag ${e.status==='missing'?'red':'amber'}">${e.status==='missing'?'หาย':'ชำรุด'}</span>`:''}</div>`).join('')||'<p class="hint">ยังไม่ได้ลงทะเบียนอุปกรณ์</p>';
+      <div class="eq-info"><b>${esc(e.name)}</b><span>${e.lastSeenAt?esc(TL('Last seen','เห็นล่าสุด'))+' '+esc(fmtDT(tsDate(e.lastSeenAt)))+(e.lastSeenBy?' · '+esc(e.lastSeenBy):''):esc(TL('No record yet','ยังไม่มีบันทึก'))}</span></div>
+      ${e.status&&e.status!=='present'?`<span class="tag ${e.status==='missing'?'red':'amber'}">${e.status==='missing'?esc(TL('Missing','หาย')):esc(TL('Damaged','ชำรุด'))}</span>`:''}</div>`).join('')||`<p class="hint">${esc(TL('No equipment registered yet','ยังไม่ได้ลงทะเบียนอุปกรณ์'))}</p>`;
   $('scrInspect').innerHTML = `
     <div class="ins-top">
-      <button type="button" class="round-btn" id="btnCancel" aria-label="ออกจากการตรวจ"><svg class="ic"><use href="#i-back"/></svg></button>
+      <button type="button" class="round-btn" id="btnCancel" aria-label="${esc(TL('Leave inspection','ออกจากการตรวจ'))}"><svg class="ic"><use href="#i-back"/></svg></button>
       <div class="ttl"><span>${esc(s.id)}</span></div>
-      <button type="button" class="round-btn" id="topCam" aria-label="ถ่ายรูปหลักฐาน"><svg class="ic"><use href="#i-camera"/></svg></button>
+      <button type="button" class="round-btn" id="topCam" aria-label="${esc(TL('Take evidence photo','ถ่ายรูปหลักฐาน'))}"><svg class="ic"><use href="#i-camera"/></svg></button>
     </div>
     <div class="ins-hero">
       <div class="logo-circle"><svg class="ic" style="width:34px;height:34px;color:var(--red)" aria-hidden="true"><use href="#i-fire"/></svg></div>
-      <h1>${esc(s.name||'สถานีหัวดับเพลิง')}</h1>
+      <h1>${esc(s.name||TL('Fire hose station','สถานีหัวดับเพลิง'))}</h1>
       <div class="sid">${esc(s.id)}</div>
       <div class="tags">
         <span class="tag"><svg class="ic" style="width:15px;height:15px"><use href="#i-pin"/></svg>${esc(s.site||'-')}</span>
@@ -765,75 +807,75 @@ async function enterInspection(){
         ${statusTag(p)}
       </div>
       <div class="seg" id="insSeg" role="tablist">
-        <button type="button" data-p="paneForm" class="on" role="tab" aria-selected="true" aria-controls="paneForm"><svg class="ic" style="width:18px;height:18px"><use href="#i-list"/></svg>ตรวจสอบ</button>
-        <button type="button" data-p="paneInfo" role="tab" aria-selected="false" aria-controls="paneInfo"><svg class="ic" style="width:18px;height:18px"><use href="#i-info"/></svg>ข้อมูลสถานี</button>
+        <button type="button" data-p="paneForm" class="on" role="tab" aria-selected="true" aria-controls="paneForm"><svg class="ic" style="width:18px;height:18px"><use href="#i-list"/></svg>${esc(TL('Inspect','ตรวจสอบ'))}</button>
+        <button type="button" data-p="paneInfo" role="tab" aria-selected="false" aria-controls="paneInfo"><svg class="ic" style="width:18px;height:18px"><use href="#i-info"/></svg>${esc(TL('Station info','ข้อมูลสถานี'))}</button>
       </div>
       <div class="facts">
-        <div><b>${p.last?esc(fmtD(p.last)):'ยังไม่เคย'}</b><span>ตรวจล่าสุด</span></div>
-        <div><b>${SHIFT_TH[p.cur.shift]}</b><span>กะปัจจุบัน</span></div>
-        <div><b>${lastRes}</b><span>ผลล่าสุด</span></div>
+        <div><b>${p.last?esc(fmtD(p.last)):esc(TL('Never','ยังไม่เคย'))}</b><span>${esc(TL('Last inspected','ตรวจล่าสุด'))}</span></div>
+        <div><b>${esc(shiftLabel(p.cur.shift))}</b><span>${esc(TL('Current shift','กะปัจจุบัน'))}</span></div>
+        <div><b>${lastRes}</b><span>${esc(TL('Last result','ผลล่าสุด'))}</span></div>
       </div>
     </div>
-    <div class="gps wait" id="gpsBox" role="status" aria-live="polite"><span class="dot"></span>กำลังระบุตำแหน่ง GPS…</div>
+    <div class="gps wait" id="gpsBox" role="status" aria-live="polite"><span class="dot"></span>${esc(TL('Getting your GPS position…','กำลังระบุตำแหน่ง GPS…'))}</div>
 
     <div class="pane on" id="paneForm" role="tabpanel">
       <div class="sec">
-        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-calendar"/></svg></span><h3>กะการตรวจ</h3><span class="sub">เลือกให้ตามเวลาแล้ว เปลี่ยนได้</span></div>
-        <div class="shift-row" role="group" aria-label="กะการตรวจ">
-          <button type="button" class="tog shift-tog" data-shift="day" aria-pressed="false">☀️ กลางวัน ${String(RULES.shiftDayStart).padStart(2,'0')}:00–${String(RULES.shiftDayEnd).padStart(2,'0')}:00</button>
-          <button type="button" class="tog shift-tog" data-shift="night" aria-pressed="false">🌙 กลางคืน ${String(RULES.shiftDayEnd).padStart(2,'0')}:00–${String(RULES.shiftDayStart).padStart(2,'0')}:00</button>
+        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-calendar"/></svg></span><h3>${esc(TL('Shift','กะการตรวจ'))}</h3><span class="sub">${esc(TL('Set from the clock — you can change it','เลือกให้ตามเวลาแล้ว เปลี่ยนได้'))}</span></div>
+        <div class="shift-row" role="group" aria-label="${esc(TL('Shift','กะการตรวจ'))}">
+          <button type="button" class="tog shift-tog" data-shift="day" aria-pressed="false">☀️ ${esc(TL('Day','กลางวัน'))} ${String(RULES.shiftDayStart).padStart(2,'0')}:00–${String(RULES.shiftDayEnd).padStart(2,'0')}:00</button>
+          <button type="button" class="tog shift-tog" data-shift="night" aria-pressed="false">🌙 ${esc(TL('Night','กลางคืน'))} ${String(RULES.shiftDayEnd).padStart(2,'0')}:00–${String(RULES.shiftDayStart).padStart(2,'0')}:00</button>
         </div>
       </div>
       <div class="sec">
-        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-list"/></svg></span><h3>รายการตรวจสอบ</h3><span class="sub">${CHECKLIST.length} รายการ</span></div>
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-list"/></svg></span><h3>${esc(TL('Checklist','รายการตรวจสอบ'))}</h3><span class="sub">${CHECKLIST.length} ${esc(TL('items','รายการ'))}</span></div>
         <div id="clBody">${clRows}</div>
       </div>
       <div class="sec">
-        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-box"/></svg></span><h3>ตรวจนับอุปกรณ์</h3><span class="sub">รายชิ้น</span></div>
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-box"/></svg></span><h3>${esc(TL('Equipment count','ตรวจนับอุปกรณ์'))}</h3><span class="sub">${esc(TL('per item','รายชิ้น'))}</span></div>
         <div id="eqBody">${eqRows}</div>
       </div>
       <div class="sec">
-        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-gauge"/></svg></span><h3>แรงดันและซีล</h3></div>
-        <div class="field"><label for="pressure">แรงดันเกจ (bar)</label><input type="number" id="pressure" step="0.1" inputmode="decimal" placeholder="เช่น 7.0"><div id="pressureWarn"></div></div>
-        <div class="field" style="margin-bottom:0"><label for="sealNo">หมายเลขซีล</label><input type="text" id="sealNo" class="mono" placeholder="SEAL-00123"></div>
+        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-gauge"/></svg></span><h3>${esc(TL('Pressure and seal','แรงดันและซีล'))}</h3></div>
+        <div class="field"><label for="pressure">${esc(TL('Gauge pressure (bar)','แรงดันเกจ (bar)'))}</label><input type="number" id="pressure" step="0.1" inputmode="decimal" placeholder="${esc(TL('e.g. 7.0','เช่น 7.0'))}"><div id="pressureWarn"></div></div>
+        <div class="field" style="margin-bottom:0"><label for="sealNo">${esc(TL('Seal number','หมายเลขซีล'))}</label><input type="text" id="sealNo" class="mono" placeholder="SEAL-00123"></div>
       </div>
       <div class="sec">
-        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-image"/></svg></span><h3>รูปหลักฐาน</h3><span class="sub" id="photoCount">0 รูป</span></div>
-        <p class="hint" style="margin:0 0 4px">ถ่ายสภาพตู้ สาย และหัวฉีด รูปจะติดวันเวลาและรหัสสถานีให้เอง <b>ต้องมีอย่างน้อย 1 รูป</b></p>
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-image"/></svg></span><h3>${esc(TL('Evidence photos','รูปหลักฐาน'))}</h3><span class="sub" id="photoCount">${photoCountText(0)}</span></div>
+        <p class="hint" style="margin:0 0 4px">${esc(TL('Photograph the cabinet, hose and nozzle. The date, time and station ID are stamped on automatically.','ถ่ายสภาพตู้ สาย และหัวฉีด รูปจะติดวันเวลาและรหัสสถานีให้เอง'))} <b>${esc(TL('At least 1 photo required','ต้องมีอย่างน้อย 1 รูป'))}</b></p>
         <div class="photo-grid" id="photoGrid">
-          <label class="photo-add" id="photoCamBtn" role="button" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-camera"/></svg>ถ่ายรูป</label><input type="file" accept="image/*" capture="environment" id="photoInput" hidden><label class="photo-add" id="photoGalBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-image"/></svg>จากคลังรูป<input type="file" accept="image/*" id="photoGallery" hidden multiple></label>
+          <label class="photo-add" id="photoCamBtn" role="button" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-camera"/></svg>${esc(TL('Camera','ถ่ายรูป'))}</label><input type="file" accept="image/*" capture="environment" id="photoInput" hidden><label class="photo-add" id="photoGalBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-image"/></svg>${esc(TL('Gallery','จากคลังรูป'))}<input type="file" accept="image/*" id="photoGallery" hidden multiple></label>
         </div>
       </div>
       <div class="sec">
-        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-note"/></svg></span><h3>หมายเหตุและผลการตรวจ</h3></div>
-        <div class="field"><textarea id="notes" placeholder="หมายเหตุเพิ่มเติม หรือสิ่งที่ต้องแก้ไข" aria-label="หมายเหตุ"></textarea></div>
-        <div class="result-box pass" id="resultBox"><span>ผลการตรวจ</span><span class="big" id="resultText">รอประเมิน</span></div>
+        <div class="sec-t" style="margin-bottom:12px"><span class="ic-b"><svg class="ic"><use href="#i-note"/></svg></span><h3>${esc(TL('Notes and result','หมายเหตุและผลการตรวจ'))}</h3></div>
+        <div class="field"><textarea id="notes" placeholder="${esc(TL('Extra notes or things that need fixing','หมายเหตุเพิ่มเติม หรือสิ่งที่ต้องแก้ไข'))}" aria-label="${esc(TL('Notes','หมายเหตุ'))}"></textarea></div>
+        <div class="result-box pass" id="resultBox"><span>${esc(TL('Result','ผลการตรวจ'))}</span><span class="big" id="resultText">${esc(TL('Not assessed yet','รอประเมิน'))}</span></div>
       </div>
       <div class="sec">
-        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-pen"/></svg></span><h3>ลายเซ็นผู้ตรวจ</h3><span class="sub">ต้องเซ็นก่อนบันทึก</span></div>
-        <p class="hint" style="margin:0 0 8px">เซ็นเพื่อรับรองว่าตรวจตามจริง</p>
-        <div class="sig-wrap"><canvas id="sigPad" style="width:100%;height:170px;display:block;touch-action:none" aria-label="ช่องเซ็นชื่อ"></canvas></div>
-        <button type="button" class="btn btn-ghost btn-sm" id="sigClear" style="margin-top:10px">ล้างลายเซ็น</button>
+        <div class="sec-t"><span class="ic-b"><svg class="ic"><use href="#i-pen"/></svg></span><h3>${esc(TL('Inspector signature','ลายเซ็นผู้ตรวจ'))}</h3><span class="sub">${esc(TL('Required before saving','ต้องเซ็นก่อนบันทึก'))}</span></div>
+        <p class="hint" style="margin:0 0 8px">${esc(TL('Sign to confirm this inspection is accurate','เซ็นเพื่อรับรองว่าตรวจตามจริง'))}</p>
+        <div class="sig-wrap"><canvas id="sigPad" style="width:100%;height:170px;display:block;touch-action:none" aria-label="${esc(TL('Signature pad','ช่องเซ็นชื่อ'))}"></canvas></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="sigClear" style="margin-top:10px">${esc(TL('Clear signature','ล้างลายเซ็น'))}</button>
       </div>
       <div id="submitAlert" style="margin-top:14px" role="alert" aria-live="assertive"></div>
       <div class="slide-wrap">
         <div class="slide" id="slide">
           <div class="rail" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
-          <button class="thumb" id="btnSubmit" type="button" aria-label="บันทึกผลการตรวจ (เลื่อนไปทางขวา หรือกด Enter)">บันทึกผล</button>
+          <button class="thumb" id="btnSubmit" type="button" aria-label="${esc(TL('Save inspection (slide right or press Enter)','บันทึกผลการตรวจ (เลื่อนไปทางขวา หรือกด Enter)'))}">${esc(TL('Save','บันทึกผล'))}</button>
         </div>
       </div>
-      <p class="slide-hint">เลื่อนปุ่มไปทางขวาเพื่อบันทึกผลการตรวจ</p>
+      <p class="slide-hint">${esc(TL('Slide the button to the right to save the inspection','เลื่อนปุ่มไปทางขวาเพื่อบันทึกผลการตรวจ'))}</p>
     </div>
 
     <div class="pane" id="paneInfo" role="tabpanel">
       <div class="tiles">
-        <div class="tile"><svg class="ic"><use href="#i-video"/></svg><span>กล้อง CCTV</span><b>${(s.cctvCameras&&s.cctvCameras.length)?s.cctvCameras.map(esc).join(', '):'ยังไม่ผูกกล้อง'}</b></div>
-        <div class="tile"><svg class="ic"><use href="#i-user"/></svg><span>ผู้รับผิดชอบ</span><b>${esc(s.assignedToName||'ยังไม่มอบหมาย')}</b></div>
-        <div class="tile"><svg class="ic"><use href="#i-box"/></svg><span>อุปกรณ์</span><b>${eqList.length} ชิ้น${brassN?` · ทองเหลือง ${brassN}`:''}</b></div>
-        <div class="tile"><svg class="ic"><use href="#i-calendar"/></svg><span>ต้องตรวจกะนี้ภายใน</span><b>${p.status==='ok'?'ตรวจแล้วกะนี้':esc(fmtTime(p.cur.end))}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-video"/></svg><span>${esc(TL('CCTV cameras','กล้อง CCTV'))}</span><b>${(s.cctvCameras&&s.cctvCameras.length)?s.cctvCameras.map(esc).join(', '):esc(TL('No cameras linked','ยังไม่ผูกกล้อง'))}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-user"/></svg><span>${esc(TL('Assigned to','ผู้รับผิดชอบ'))}</span><b>${esc(s.assignedToName||TL('Not assigned','ยังไม่มอบหมาย'))}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-box"/></svg><span>${esc(TL('Equipment','อุปกรณ์'))}</span><b>${eqList.length} ${esc(TL('items','ชิ้น'))}${brassN?` · ${esc(TL('brass','ทองเหลือง'))} ${brassN}`:''}</b></div>
+        <div class="tile"><svg class="ic"><use href="#i-calendar"/></svg><span>${esc(TL('Inspect this shift by','ต้องตรวจกะนี้ภายใน'))}</span><b>${p.status==='ok'?esc(TL('Done this shift','ตรวจแล้วกะนี้')):esc(fmtTime(p.cur.end))}</b></div>
       </div>
       <div class="sec">
-        <div class="sec-t" style="margin-bottom:2px"><span class="ic-b"><svg class="ic"><use href="#i-box"/></svg></span><h3>อุปกรณ์ที่ลงทะเบียน</h3></div>
+        <div class="sec-t" style="margin-bottom:2px"><span class="ic-b"><svg class="ic"><use href="#i-box"/></svg></span><h3>${esc(TL('Registered equipment','อุปกรณ์ที่ลงทะเบียน'))}</h3></div>
         ${eqInfo}
       </div>
     </div>
@@ -860,7 +902,7 @@ async function enterInspection(){
   // pressure warn (I7)
   $('pressure').addEventListener('input',e=>{
     const v=parseFloat(e.target.value); const w=$('pressureWarn');
-    if(e.target.value!==''&&(v<PRESSURE_MIN||v>PRESSURE_MAX)) w.innerHTML=`<div class="alert warn" style="margin-top:8px;margin-bottom:0">⚠ ค่าแรงดัน ${v} bar อยู่นอกช่วงปกติ (${PRESSURE_MIN}–${PRESSURE_MAX}) โปรดตรวจสอบ</div>`;
+    if(e.target.value!==''&&(v<PRESSURE_MIN||v>PRESSURE_MAX)) w.innerHTML=`<div class="alert warn" style="margin-top:8px;margin-bottom:0">${esc(TL(`⚠ Pressure ${v} bar is outside the normal range (${PRESSURE_MIN}–${PRESSURE_MAX}) — please check`,`⚠ ค่าแรงดัน ${v} bar อยู่นอกช่วงปกติ (${PRESSURE_MIN}–${PRESSURE_MAX}) โปรดตรวจสอบ`))}</div>`;
     else w.innerHTML='';
   });
   $('photoInput').addEventListener('change', handlePhotos);
@@ -876,7 +918,7 @@ async function enterInspection(){
   initSlide();
   $('btnCancel').addEventListener('click', ()=>{
     const dirty=Object.keys(clState).length||Object.keys(eqState).length||photos.length;
-    if(dirty && !confirm('ออกจากการตรวจสถานีนี้? ข้อมูลที่กรอกไว้จะถูกลบ')) return;
+    if(dirty && !confirm(TL('Leave this inspection? What you entered will be deleted.','ออกจากการตรวจสถานีนี้? ข้อมูลที่กรอกไว้จะถูกลบ'))) return;
     clearDraft(s.id); CURRENT_STATION=null; clearStationParam(); navTo('home');
   });
   $('topCam').addEventListener('click',()=>{ saveDraft(true); openCamera(); });
@@ -936,7 +978,7 @@ function restoreDraft(d){
   if(d.notes) $('notes').value=d.notes;
   (d.photos||[]).forEach(p=>{ if(p?.url && !photos.some(x=>x.url===p.url)){ photos.push(p); const c=newPhotoCell(); renderPhotoCell(c,p.url); } });
   updatePhotoCount(); updateResult();
-  toast('กู้คืนข้อมูลที่กรอกไว้แล้ว ✓ (ถ้ารูปล่าสุดไม่ขึ้น กรุณาถ่ายใหม่)');
+  toast(TL("Restored what you entered ✓ (if your last photo is missing, take it again)",'กู้คืนข้อมูลที่กรอกไว้แล้ว ✓ (ถ้ารูปล่าสุดไม่ขึ้น กรุณาถ่ายใหม่)'));
 }
 /* toast() ย้ายไป src/shared.js แล้ว — ใช้ร่วมกับหน้าอื่น + มี aria-live ในตัว */
 
@@ -968,9 +1010,9 @@ function updateResult(){
   CHECKLIST.forEach(c=>{ if(clState[c.code]?.status){anySet=true; if(clState[c.code].status==='fail')fail=true;} });
   Object.values(eqState).forEach(v=>{ anySet=true; if(v==='missing'||v==='damaged')fail=true; });
   const box=$('resultBox'), txt=$('resultText');
-  if(!anySet){ box.className='result-box pass'; txt.textContent='รอประเมิน'; return; }
-  if(fail){ box.className='result-box fail'; txt.textContent='ไม่ผ่าน / ต้องแก้ไข'; }
-  else{ box.className='result-box pass'; txt.textContent='ผ่าน ✓'; }
+  if(!anySet){ box.className='result-box pass'; txt.textContent=TL('Not assessed yet','รอประเมิน'); return; }
+  if(fail){ box.className='result-box fail'; txt.textContent=TL('Fail / needs fixing','ไม่ผ่าน / ต้องแก้ไข'); }
+  else{ box.className='result-box pass'; txt.textContent=TL('Pass ✓','ผ่าน ✓'); }
 }
 
 /* ============ PHOTOS (C1–C4) ============ */
@@ -988,12 +1030,13 @@ function renderPhotoCell(cell,url){
   const img=document.createElement('img'); img.loading='lazy';
   img.src=url.replace('/image/upload/','/image/upload/c_fill,w_240,h_240,q_auto/');   // thumbnail, not full-size
   cell.appendChild(img);
-  const del=document.createElement('button'); del.className='del'; del.innerHTML='✕';
+  const del=document.createElement('button'); del.type='button'; del.className='del'; del.textContent='✕'; del.setAttribute('aria-label',TL('Remove photo','ลบรูป'));
   del.onclick=()=>{ const i=photos.findIndex(p=>p.url===url); if(i>=0)photos.splice(i,1); cell.remove(); updatePhotoCount(); saveDraft(true); };
   cell.appendChild(del);
 }
 /* ---- ลายน้ำ (C2) ใช้ร่วมทั้งกล้องในแอปและไฟล์ ---- */
 function drawWatermark(ctx,w,h){
+  // ลายน้ำบนรูปหลักฐานใช้รูปแบบวันที่ไทยเสมอ (ไม่ขึ้นกับภาษาที่เลือก) — รูปทุกใบอ่านแบบเดียวกันตอนตรวจสอบย้อนหลัง
   const stamp=`${CURRENT_STATION.id}  ·  ${new Date().toLocaleString('th-TH')}`;
   const fs=Math.max(13,Math.round(w/42)); ctx.font=`600 ${fs}px IBM Plex Mono, monospace`;
   const tw=ctx.measureText(stamp).width;
@@ -1006,7 +1049,7 @@ function canvasToBlob(cv){ return new Promise((res,rej)=>cv.toBlob(b=>{ cv.width
 /* ---- คิวอัปโหลดทีละรูป (ประหยัดแรม) ---- */
 let photoQueue=Promise.resolve();
 function queuePhoto(makeBlob){ const cell=newPhotoCell(); setUploading(cell); photoQueue=photoQueue.then(()=>processPhoto(cell,makeBlob)); return photoQueue; }
-function setUploading(cell){ cell.innerHTML='<div class="uploading"><div style="text-align:center"><div class="spinner" style="border-color:rgba(21,35,74,.2);border-top-color:#15234A;margin:0 auto 6px"></div>กำลังอัป…</div></div>'; }
+function setUploading(cell){ cell.innerHTML=`<div class="uploading"><div style="text-align:center"><div class="spinner" style="border-color:rgba(21,35,74,.2);border-top-color:#15234A;margin:0 auto 6px"></div>${esc(TL('Uploading…','กำลังอัป…'))}</div></div>`; }
 async function processPhoto(cell,makeBlob){
   try{
     const blob=await makeBlob();
@@ -1015,8 +1058,8 @@ async function processPhoto(cell,makeBlob){
     renderPhotoCell(cell,url); saveDraft(true);
   }catch(err){
     console.error('photo',err);
-    cell.innerHTML='<div class="uploading" style="color:#D62828;font-size:10px">อัปไม่สำเร็จ</div>'; setTimeout(()=>cell.remove(),1800);
-    toast(navigator.onLine?'อัปโหลดรูปไม่สำเร็จ ลองถ่ายใหม่อีกครั้ง':'ไม่มีสัญญาณเน็ต — ต่อเน็ตแล้วถ่ายใหม่', true);
+    cell.innerHTML=`<div class="uploading" style="color:#D62828;font-size:10px">${esc(TL('Upload failed','อัปไม่สำเร็จ'))}</div>`; setTimeout(()=>cell.remove(),1800);
+    toast(navigator.onLine?TL('Photo upload failed — please take it again','อัปโหลดรูปไม่สำเร็จ ลองถ่ายใหม่อีกครั้ง'):TL('No connection — reconnect, then take the photo again','ไม่มีสัญญาณเน็ต — ต่อเน็ตแล้วถ่ายใหม่'), true);
   }
   updatePhotoCount(); if($('camModal').classList.contains('on')) updateCamCount();
 }
@@ -1024,18 +1067,18 @@ async function processPhoto(cell,makeBlob){
 /* ---- กล้องในหน้าเว็บ (ไม่ออกไปแอปกล้อง → เบราว์เซอร์ไม่ถูกปิด) ---- */
 let camStream=null, camShots=0, camTorchOn=false;
 async function openCamera(){
-  if(!navigator.mediaDevices?.getUserMedia){ return openNativeCamera('เครื่องนี้ไม่รองรับกล้องในเว็บ — ใช้แอปกล้องแทน'); }
-  camShots=0; updateCamCount(); $('camMsg').textContent='กำลังเปิดกล้อง…'; $('camShot').disabled=true;
+  if(!navigator.mediaDevices?.getUserMedia){ return openNativeCamera(TL("This phone can't use the in-page camera — opening the camera app",'เครื่องนี้ไม่รองรับกล้องในเว็บ — ใช้แอปกล้องแทน')); }
+  camShots=0; updateCamCount(); $('camMsg').textContent=TL('Opening camera…','กำลังเปิดกล้อง…'); $('camShot').disabled=true;
   $('camModal').classList.add('on'); document.body.style.overflow='hidden'; document.body.classList.add('cam-on');
   try{
     camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
     const v=$('camVideo'); v.srcObject=camStream; await v.play().catch(()=>{});
     $('camMsg').textContent=''; $('camShot').disabled=false;
     const tr=camStream.getVideoTracks()[0]; const cap=tr.getCapabilities?tr.getCapabilities():{};
-    $('camTorch').style.display=cap.torch?'inline-block':'none'; camTorchOn=false;
+    $('camTorch').style.display=cap.torch?'inline-block':'none'; camTorchOn=false; $('camTorch').textContent=TL('🔦 Light','🔦 ไฟฉาย');
   }catch(err){
     console.error('cam',err); closeCamera();
-    openNativeCamera(err?.name==='NotAllowedError'?'ไม่ได้รับอนุญาตใช้กล้อง — ใช้แอปกล้องแทน (หรืออนุญาตกล้องในการตั้งค่าเบราว์เซอร์)':'เปิดกล้องในเว็บไม่ได้ — ใช้แอปกล้องแทน');
+    openNativeCamera(err?.name==='NotAllowedError'?TL('Camera permission denied — opening the camera app (or allow the camera in browser settings)','ไม่ได้รับอนุญาตใช้กล้อง — ใช้แอปกล้องแทน (หรืออนุญาตกล้องในการตั้งค่าเบราว์เซอร์)'):TL("Couldn't open the in-page camera — opening the camera app",'เปิดกล้องในเว็บไม่ได้ — ใช้แอปกล้องแทน'));
   }
 }
 function closeCamera(){
@@ -1044,7 +1087,7 @@ function closeCamera(){
   $('camModal').classList.remove('on'); document.body.style.overflow=''; document.body.classList.remove('cam-on');
 }
 function openNativeCamera(msg){ if(msg) toast(msg,true); saveDraft(true); $('photoInput').click(); }
-function updateCamCount(){ $('camCount').textContent=`ถ่ายแล้ว ${camShots} รูป · รวม ${photos.length} รูป`; }
+function updateCamCount(){ $('camCount').textContent=TL(`${camShots} taken · ${photos.length} in total`,`ถ่ายแล้ว ${camShots} รูป · รวม ${photos.length} รูป`); }
 function captureFrame(){
   const v=$('camVideo'); if(!v.videoWidth) return;
   const [w,h]=fitSize(v.videoWidth,v.videoHeight);
@@ -1061,12 +1104,13 @@ $('camNative').addEventListener('click',()=>{ closeCamera(); openNativeCamera();
 $('exClose').addEventListener('click',closeExample);
 $('exModal').addEventListener('click',e=>{ if(e.target===$('exModal')) closeExample(); });   // แตะฉากหลัง = ปิด
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('exModal').classList.contains('on')) closeExample(); });
-$('camTorch').addEventListener('click',async()=>{ try{ camTorchOn=!camTorchOn; await camStream.getVideoTracks()[0].applyConstraints({advanced:[{torch:camTorchOn}]}); $('camTorch').textContent=camTorchOn?'🔦 ปิดไฟ':'🔦 ไฟฉาย'; }catch(e){} });
+$('camTorch').addEventListener('click',async()=>{ try{ camTorchOn=!camTorchOn; await camStream.getVideoTracks()[0].applyConstraints({advanced:[{torch:camTorchOn}]}); $('camTorch').textContent=camTorchOn?TL('🔦 Light off','🔦 ปิดไฟ'):TL('🔦 Light','🔦 ไฟฉาย'); }catch(e){} });
 window.addEventListener('pagehide',()=>{ saveDraft(true); closeCamera(); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveDraft(true); });   // สลับแอป/ปิดจอ → บันทึกทันที
 
 async function addPhoto(file){ return queuePhoto(()=>compressAndWatermark(file)); }
-function updatePhotoCount(){ $('photoCount').textContent=`${photos.length} รูป`; }
+const photoCountText=n=>TL(`${n} photo${n===1?'':'s'}`,`${n} รูป`);
+function updatePhotoCount(){ $('photoCount').textContent=photoCountText(photos.length); }
 async function compressAndWatermark(file){
   if(window.createImageBitmap && file.size>500*1024){
     try{
@@ -1113,25 +1157,25 @@ async function submitInspection(){
   const gpsBlocked = !gps.ok && !gpsOverride.reason;
   if(gpsBlocked){
     errs.push(gps.distance!=null
-      ? `อยู่นอกระยะที่กำหนด — ห่างจากสถานี ${gps.distance} ม. (ต้องไม่เกิน ${GPS_WARN_METERS} ม.) ไปยืนใกล้สถานีแล้วลองใหม่`
-      : `ยืนยันตำแหน่งไม่สำเร็จ — เปิด GPS / อนุญาตการเข้าถึงตำแหน่ง แล้วรอสักครู่ก่อนกดบันทึก (ต้องอยู่ในระยะ ${GPS_WARN_METERS} ม. จากสถานี)`);
+      ? TL(`Outside the allowed range — ${gps.distance} m from the station (max ${GPS_WARN_METERS} m). Move closer and try again.`,`อยู่นอกระยะที่กำหนด — ห่างจากสถานี ${gps.distance} ม. (ต้องไม่เกิน ${GPS_WARN_METERS} ม.) ไปยืนใกล้สถานีแล้วลองใหม่`)
+      : TL(`Couldn't confirm your position — turn on GPS / allow location, wait a moment, then save (you must be within ${GPS_WARN_METERS} m of the station)`,`ยืนยันตำแหน่งไม่สำเร็จ — เปิด GPS / อนุญาตการเข้าถึงตำแหน่ง แล้วรอสักครู่ก่อนกดบันทึก (ต้องอยู่ในระยะ ${GPS_WARN_METERS} ม. จากสถานี)`));
   }
   const unset = CHECKLIST.filter(c=>!clState[c.code]?.status);
-  if(unset.length) errs.push(`ยังตรวจไม่ครบ: ${unset.map(c=>c.code).join(', ')}`);
+  if(unset.length) errs.push(TL(`Checklist not finished: ${unset.map(c=>c.code).join(', ')}`,`ยังตรวจไม่ครบ: ${unset.map(c=>c.code).join(', ')}`));
   const eqTotal=(CURRENT_STATION.equipment||[]).length;
   const eqDone=Object.keys(eqState).length;
-  if(eqTotal>0 && eqDone<eqTotal) errs.push(`ยังตรวจนับอุปกรณ์ไม่ครบ (${eqDone}/${eqTotal})`);
-  if(photos.length===0) errs.push('ต้องแนบรูปหลักฐานอย่างน้อย 1 รูป');
-  if(!sigHasInk) errs.push('ต้องเซ็นลายเซ็นผู้ตรวจ');
+  if(eqTotal>0 && eqDone<eqTotal) errs.push(TL(`Equipment count not finished (${eqDone}/${eqTotal})`,`ยังตรวจนับอุปกรณ์ไม่ครบ (${eqDone}/${eqTotal})`));
+  if(photos.length===0) errs.push(TL('Attach at least 1 evidence photo','ต้องแนบรูปหลักฐานอย่างน้อย 1 รูป'));
+  if(!sigHasInk) errs.push(TL('Inspector signature required','ต้องเซ็นลายเซ็นผู้ตรวจ'));
 
   if(errs.length){
     // ถ้าติดเพียงเพราะ GPS ให้ทางเลือก "ระบุเหตุผลแล้วบันทึกต่อ" พร้อมประทับร่องรอยไว้ในเอกสาร
     const canOverride = gpsBlocked && CURRENT_STATION.gps && RULES.allowGpsOverride;
     alertBox.innerHTML=`<div class="alert err"><div>${errs.map(esc).join('<br>')}</div>${
-      canOverride ? `<div style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" id="gpsOverrideBtn" style="width:auto">📍 ยืนยันตรวจจากระยะไกล (ต้องระบุเหตุผล)</button>
+      canOverride ? `<div style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" id="gpsOverrideBtn" style="width:auto">📍 ${esc(TL('Confirm a remote inspection (reason required)','ยืนยันตรวจจากระยะไกล (ต้องระบุเหตุผล)'))}</button>
       <div id="gpsOverrideBox" style="display:none;margin-top:8px">
-        <label for="gpsOverrideReason" style="font-size:12px">เหตุผลที่บันทึกจากระยะไกล <span class="req">*</span></label>
-        <input type="text" id="gpsOverrideReason" placeholder="เช่น ในคลังสัญญาณ GPS อ่อนมาก ยืนยันตำแหน่งไม่ได้">
+        <label for="gpsOverrideReason" style="font-size:12px">${esc(TL('Reason for saving remotely','เหตุผลที่บันทึกจากระยะไกล'))} <span class="req">*</span></label>
+        <input type="text" id="gpsOverrideReason" placeholder="${esc(TL('e.g. GPS signal too weak inside the warehouse','เช่น ในคลังสัญญาณ GPS อ่อนมาก ยืนยันตำแหน่งไม่ได้'))}">
         <div id="gpsOverrideErr"></div>
       </div></div>` : ''}</div>`;
     const ob=$('gpsOverrideBtn');
@@ -1141,13 +1185,13 @@ async function submitInspection(){
       const save=()=>{
         const reason=inp.value.trim();
         const need=RULES.gpsOverrideMinReasonChars;
-        if(reason.length<need){ $('gpsOverrideErr').innerHTML=`<div class="hint" style="color:var(--red)">กรุณาระบุเหตุผลอย่างน้อย ${need} ตัวอักษร (บันทึกไว้ในผลการตรวจเพื่อตรวจสอบย้อนหลัง)</div>`; return false; }
+        if(reason.length<need){ $('gpsOverrideErr').innerHTML=`<div class="hint" style="color:var(--red)">${esc(TL(`Give a reason of at least ${need} characters (it is stored with the inspection for audit)`,`กรุณาระบุเหตุผลอย่างน้อย ${need} ตัวอักษร (บันทึกไว้ในผลการตรวจเพื่อตรวจสอบย้อนหลัง)`))}</div>`; return false; }
         gpsOverride={ reason, distance:gps.distance, lat:gps.lat, lng:gps.lng, at:new Date().toISOString() };
         return true;
       };
       inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); if(save()) submitInspection(); } };
       inp.onblur=save;
-      ob.textContent='📍 บันทึกต่อจากระยะไกล';
+      ob.textContent='📍 '+TL('Save remotely','บันทึกต่อจากระยะไกล');
       ob.onclick=()=>{ if(save()) submitInspection(); };
     });
     window.scrollTo({top:document.body.scrollHeight,behavior: prefersReducedMotion()?'auto':'smooth'});
@@ -1165,13 +1209,13 @@ async function submitInspection(){
   // confirm if fail/missing (I6)
   if(fail){
     const msg = missingItems.length
-      ? `⚠ พบอุปกรณ์หาย ${missingItems.length} ชิ้น (${missingItems.map(i=>i.name).join(', ')})\nระบบจะเปิดเคสสอบสวน CCTV อัตโนมัติ\n\nยืนยันบันทึก?`
-      : 'ผลการตรวจ "ไม่ผ่าน" — ยืนยันบันทึก?';
+      ? TL(`⚠ ${missingItems.length} item(s) missing (${missingItems.map(i=>i.name).join(', ')})\nA CCTV investigation case will be opened automatically.\n\nSave this inspection?`,`⚠ พบอุปกรณ์หาย ${missingItems.length} ชิ้น (${missingItems.map(i=>i.name).join(', ')})\nระบบจะเปิดเคสสอบสวน CCTV อัตโนมัติ\n\nยืนยันบันทึก?`)
+      : TL('Result is "Fail" — save this inspection?','ผลการตรวจ "ไม่ผ่าน" — ยืนยันบันทึก?');
     if(!confirm(msg)) return;
   }
 
   submitting=true;
-  const btn=$('btnSubmit'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>กำลังบันทึก';
+  const btn=$('btnSubmit'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>'+esc(TL('Saving','กำลังบันทึก'));
   if(!(await SESSION_OK)){ submitting=false; return; }   // session ถูกยกเลิก → verifySavedUser พาไปหน้า login แล้ว
 
   try{
@@ -1250,32 +1294,34 @@ async function submitInspection(){
       // ล้างเฉพาะ draft ของผลตรวจนี้ — ถ้าระหว่างนั้นเริ่มตรวจสถานีเดิมรอบใหม่แล้ว draft ใหม่ต้องไม่หาย
       commit.then(()=>{ if(loadDraft(sid)?.submitId===insId) clearDraft(sid); }).catch(e=>{
         console.error('[submit] queued write rejected',e);
-        toast('ส่งผลตรวจที่ค้างไว้ไม่สำเร็จ — เปิดสถานี '+sid+' อีกครั้งแล้วกดบันทึกใหม่ (ข้อมูลยังอยู่)', true, 9000);
+        toast(TL(`The queued inspection couldn't be sent — open station ${sid} again and save (your data is still there)`,`ส่งผลตรวจที่ค้างไว้ไม่สำเร็จ — เปิดสถานี ${sid} อีกครั้งแล้วกดบันทึกใหม่ (ข้อมูลยังอยู่)`), true, 9000);
       });
     } else clearDraft(sid);
     SUBMIT_ID=null;
     patchAfterSubmit(insp, insId, result);
     renderSuccess(insId, result, missingItems, queued);
   }catch(e){
-    submitting=false; btn.disabled=false; btn.innerHTML='บันทึกผล';
-    alertBox.innerHTML=`<div class="alert err">บันทึกไม่สำเร็จ: ${esc(e.message)} — ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้ (ไม่เกิดรายการซ้ำ)</div>`;
+    submitting=false; btn.disabled=false; btn.textContent=TL('Save','บันทึกผล');
+    alertBox.innerHTML=`<div class="alert err">${esc(TL('Save failed','บันทึกไม่สำเร็จ'))}: ${esc(e.message)} — ${esc(TL("what you entered is still here; save again (it won't create a duplicate)",'ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้ (ไม่เกิดรายการซ้ำ)'))}</div>`;
   }
 }
 
-function renderSuccess(id,result,missing,queued=false){
-  $('successRef').textContent=`เลขอ้างอิง ${id.slice(0,10).toUpperCase()}`;
-  const resLabel = result==='pass'?'ผ่าน':result==='needs_repair'?'ต้องแก้ไข / มีของหาย':'ไม่ผ่าน';
+let LAST_SUCCESS=null;   // [id,result,missing,queued,time] — วาดใหม่เมื่อสลับภาษา
+function renderSuccess(id,result,missing,queued=false,at=new Date()){
+  LAST_SUCCESS=[id,result,missing,queued,at];
+  $('successRef').textContent=`${TL('Reference','เลขอ้างอิง')} ${id.slice(0,10).toUpperCase()}`;
+  const resLabel = result==='pass'?TL('Pass','ผ่าน'):result==='needs_repair'?TL('Needs repair / item missing','ต้องแก้ไข / มีของหาย'):TL('Fail','ไม่ผ่าน');
   const tagC = result==='pass'?'green':'red';
   let html=`<div class="card"><div class="card-b">
-    <div class="kv"><span>สถานี</span><b>${esc(CURRENT_STATION.id)} · ${esc(CURRENT_STATION.name||'')}</b></div>
-    <div class="kv"><span>ผู้ตรวจ</span><b>${esc(CURRENT_USER.name)}</b></div>
-    <div class="kv"><span>เวลา</span><b>${esc(new Date().toLocaleString('th-TH'))}</b></div>
-    <div class="kv"><span>ผล</span><b><span class="tag ${tagC}">${esc(resLabel)}</span></b></div>`;
+    <div class="kv"><span>${esc(TL('Station','สถานี'))}</span><b>${esc(CURRENT_STATION.id)} · ${esc(CURRENT_STATION.name||'')}</b></div>
+    <div class="kv"><span>${esc(TL('Inspector','ผู้ตรวจ'))}</span><b>${esc(CURRENT_USER.name)}</b></div>
+    <div class="kv"><span>${esc(TL('Time','เวลา'))}</span><b>${esc(at.toLocaleString(LOC()))}</b></div>
+    <div class="kv"><span>${esc(TL('Result','ผล'))}</span><b><span class="tag ${tagC}">${esc(resLabel)}</span></b></div>`;
   if(missing.length){
-    html+=`<div class="alert err" style="margin:12px 0 0;display:block"><b>เปิดเคสสอบสวน CCTV แล้ว ${missing.length} เคส</b><div style="font-weight:400;margin-top:2px">${missing.map(m=>esc(m.name)).join(', ')} · ดูช่วงเวลาและกล้องที่ต้องเปิดได้ใน Dashboard</div></div>`;
+    html+=`<div class="alert err" style="margin:12px 0 0;display:block"><b>${esc(TL(`${missing.length} CCTV investigation case(s) opened`,`เปิดเคสสอบสวน CCTV แล้ว ${missing.length} เคส`))}</b><div style="font-weight:400;margin-top:2px">${missing.map(m=>esc(m.name)).join(', ')} · ${esc(TL('see the time window and cameras to review in the Dashboard','ดูช่วงเวลาและกล้องที่ต้องเปิดได้ใน Dashboard'))}</div></div>`;
   }
   if(queued){
-    html+=`<div class="alert warn" style="margin:12px 0 0;display:block"><b>บันทึกไว้ในเครื่องแล้ว</b><div style="font-weight:400;margin-top:2px">ยังไม่มีสัญญาณ — ระบบจะส่งขึ้นอัตโนมัติเมื่อกลับมาออนไลน์ (ห้ามกดออกจากระบบจนกว่าจะส่งเสร็จ)</div></div>`;
+    html+=`<div class="alert warn" style="margin:12px 0 0;display:block"><b>${esc(TL('Saved on this device','บันทึกไว้ในเครื่องแล้ว'))}</b><div style="font-weight:400;margin-top:2px">${esc(TL("No connection yet — it will be sent automatically when you're back online (don't sign out until it's sent)",'ยังไม่มีสัญญาณ — ระบบจะส่งขึ้นอัตโนมัติเมื่อกลับมาออนไลน์ (ห้ามกดออกจากระบบจนกว่าจะส่งเสร็จ)'))}</div></div>`;
   }
   html+=`</div></div>`;
   $('successSummary').innerHTML=html;
@@ -1296,11 +1342,12 @@ function loadQrLib(){
 async function startScan(){
   if(scanner||scanStarting) return;
   const fail=(why)=>{ scanStarting=false; scanner=null; $('scanArea').style.display='none'; $('btnStartScan').style.display='flex';
-    $('scanMsg').innerHTML=why==='lib'?'<div class="alert warn">โหลดตัวสแกนไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วกดเปิดกล้องอีกครั้ง หรือพิมพ์รหัสสถานีด้านล่าง</div>'
-      :'<div class="alert warn">เปิดกล้องไม่ได้ ให้อนุญาตการใช้กล้องในเบราว์เซอร์ หรือพิมพ์รหัสสถานีด้านล่าง</div>'; };
+    $('scanMsg').innerHTML=`<div class="alert warn">${esc(why==='lib'
+      ? TL("Couldn't load the scanner — check your connection and open the camera again, or type the station ID below",'โหลดตัวสแกนไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วกดเปิดกล้องอีกครั้ง หรือพิมพ์รหัสสถานีด้านล่าง')
+      : TL("Couldn't open the camera — allow camera access in your browser, or type the station ID below",'เปิดกล้องไม่ได้ ให้อนุญาตการใช้กล้องในเบราว์เซอร์ หรือพิมพ์รหัสสถานีด้านล่าง'))}</div>`; };
   scanStarting=true;
   $('btnStartScan').style.display='none'; $('scanArea').style.display='block';
-  if(!window.Html5Qrcode) $('scanMsg').innerHTML='<div class="empty" style="padding:12px"><div class="spinner dark" style="margin:0 auto 8px"></div>กำลังเปิดตัวสแกน…</div>';
+  if(!window.Html5Qrcode) $('scanMsg').innerHTML=`<div class="empty" style="padding:12px"><div class="spinner dark" style="margin:0 auto 8px"></div>${esc(TL('Starting the scanner…','กำลังเปิดตัวสแกน…'))}</div>`;
   try{ await loadQrLib(); }catch(e){ return fail('lib'); }
   scanStarting=false; $('scanMsg').innerHTML='';
   if(!$('scrScan').classList.contains('on')) return;           // ออกจากหน้าสแกนระหว่างรอ
@@ -1331,9 +1378,9 @@ async function loadRefImages(){
 }
 function openExample(code){
   const url=REF_IMAGES[code]; if(!url) return;
-  const cap = EXAMPLE_CAPTIONS[code] ? (EXAMPLE_CAPTIONS[code].th || code) : 'ตัวอย่างอุปกรณ์';
+  const cap = EXAMPLE_CAPTIONS[code] ? (i18n.pick(EXAMPLE_CAPTIONS[code]) || code) : TL('Equipment example','ตัวอย่างอุปกรณ์');
   const modal=$('exModal');
-  $('exImg').src=url; $('exCap').textContent=cap;
+  $('exImg').src=url; $('exImg').alt=TL('Reference photo of the equipment','รูปตัวอย่างอุปกรณ์อ้างอิง'); $('exCap').textContent=cap;
   modal.classList.add('on'); modal.setAttribute('aria-hidden','false');
   $('exClose').focus();
 }
@@ -1349,31 +1396,33 @@ const STATION_ID_RE = /^[A-Z0-9][A-Z0-9._-]{1,39}$/;
 async function goToStation(sid){
   sid = String(sid||'').trim().toUpperCase();
   if(!sid) return;
-  if(!STATION_ID_RE.test(sid)){ backToScan('รหัสสถานีไม่ถูกต้อง: '+sid); return; }
+  if(!STATION_ID_RE.test(sid)){ backToScan(TL('Invalid station ID: ','รหัสสถานีไม่ถูกต้อง: ')+sid); return; }
 
   stopScanner();
   show('scrLoading');
   let st;
   try{ st=await loadStation(sid); }
-  catch(e){ backToScan('โหลดข้อมูลสถานีไม่สำเร็จ: '+(e?.message||e)); return; }
-  if(!st){ backToScan('ไม่พบสถานี '+sid+' ในระบบ'); return; }
+  catch(e){ backToScan(TL("Couldn't load the station: ",'โหลดข้อมูลสถานีไม่สำเร็จ: ')+(e?.message||e)); return; }
+  if(!st){ backToScan(TL(`Station ${sid} not found`,`ไม่พบสถานี ${sid} ในระบบ`)); return; }
 
   CURRENT_STATION=st;
   await loadRefImages();       // ต้องโหลดก่อน render เพื่อให้ปุ่ม "ดูตัวอย่าง" ขึ้น
   // already logged in?
   const saved=getSavedUser();
   if(saved){ CURRENT_USER=saved; renderWho(); enterInspection(); }
-  else{ $('loginStationHint').innerHTML=`เข้าสู่ระบบเพื่อตรวจสถานี <b>${esc(st.id)}</b>`; show('scrLogin'); }
+  else{ setLoginHint(); show('scrLogin'); }
 }
 
 /* ============ v2: DATA / NAV / LISTS ============ */
 const DAY=864e5;
-const fmtD=d=>d?d.toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'—';
-const fmtDT=d=>d?d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+const fmtD=d=>d?d.toLocaleDateString(LOC(),{day:'numeric',month:'short'}):'—';
+const fmtDT=d=>d?d.toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
 /* สถานะตามกะ (ตรวจ 2 ครั้ง/วัน: กะกลางวัน + กะกลางคืน — ดู shiftOf ใน src/shared.js)
  *   ok    = ตรวจแล้วในกะนี้   soon = ยังไม่ตรวจกะนี้ (กะก่อนตรวจแล้ว)
  *   overdue = พลาดกะก่อน      never = ยังไม่เคยตรวจ */
-const SHIFT_TH={day:'☀️ กะกลางวัน',night:'🌙 กะกลางคืน'};
+const SHIFT_ICON={day:'☀️',night:'🌙'};
+const shiftName=sh=>sh==='day'?TL('day shift','กะกลางวัน'):TL('night shift','กะกลางคืน');
+const shiftLabel=sh=>`${SHIFT_ICON[sh]} ${sh==='day'?TL('Day shift','กะกลางวัน'):TL('Night shift','กะกลางคืน')}`;
 function planInfo(s){
   const cur=shiftOf();
   const st=s?stationShiftStatus(s):'never';
@@ -1381,17 +1430,17 @@ function planInfo(s){
   const hoursLeft=Math.max(0,Math.ceil((cur.end-Date.now())/36e5));
   return {status,last:s?tsDate(s.lastInspectionAt):null,cur,hoursLeft};
 }
-const ST_LABEL={overdue:'พลาดกะก่อน',soon:'รอตรวจกะนี้',ok:'ตรวจแล้วกะนี้',never:'ยังไม่เคยตรวจ'};
+const stLabel=k=>({overdue:TL('Missed last shift','พลาดกะก่อน'),soon:TL('Due this shift','รอตรวจกะนี้'),ok:TL('Done this shift','ตรวจแล้วกะนี้'),never:TL('Never inspected','ยังไม่เคยตรวจ')})[k];
 const ST_TAG={overdue:'red',soon:'amber',ok:'green',never:'sky'};
 const ST_COLOR={overdue:'var(--red)',soon:'var(--amber)',ok:'var(--green)',never:'var(--sky-deep)'};
 const RANK={overdue:0,never:1,soon:2,ok:3};
-function statusTag(p){ return `<span class="tag ${ST_TAG[p.status]}">${ST_LABEL[p.status]}</span>`; }
+function statusTag(p){ return `<span class="tag ${ST_TAG[p.status]}">${esc(stLabel(p.status))}</span>`; }
 function dueText(p){
-  const sh=SHIFT_TH[p.cur.shift], until=fmtTime(p.cur.end);
-  if(p.status==='never') return 'ยังไม่เคยตรวจ ควรตรวจทันที';
-  if(p.status==='ok') return `ตรวจแล้วใน${sh.slice(3)} · ${fmtDT(p.last)}`;
-  if(p.status==='overdue') return `พลาดการตรวจกะก่อน — ตรวจ${sh.slice(3)}ก่อน ${until}`;
-  return `ยังไม่ได้ตรวจ${sh.slice(3)} · ภายใน ${until}`;
+  const sh=shiftName(p.cur.shift), until=fmtTime(p.cur.end);
+  if(p.status==='never') return TL('Never inspected — inspect now','ยังไม่เคยตรวจ ควรตรวจทันที');
+  if(p.status==='ok') return TL(`Done this ${sh} · ${fmtDT(p.last)}`,`ตรวจแล้วใน${sh} · ${fmtDT(p.last)}`);
+  if(p.status==='overdue') return TL(`Missed the last shift — inspect this ${sh} before ${until}`,`พลาดการตรวจกะก่อน — ตรวจ${sh}ก่อน ${until}`);
+  return TL(`Not inspected this ${sh} yet · by ${until}`,`ยังไม่ได้ตรวจ${sh} · ภายใน ${until}`);
 }
 const byUrgency=(a,b)=>RANK[a.p.status]-RANK[b.p.status]||((a.p.last?.getTime()??0)-(b.p.last?.getTime()??0));
 const insTime=i=>tsDate(i.createdAt)||tsDate(i.clientTime);
@@ -1461,8 +1510,8 @@ function myStations(){
   return {list:mine.length?mine:DATA.stations, assigned:mine.length>0};
 }
 function loadingOr(el,emptyMsg){
-  if(DATA.err){ el.innerHTML='<div class="empty">โหลดข้อมูลไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วเปิดหน้านี้อีกครั้ง</div>'; return true; }
-  if(!DATA.loaded){ el.innerHTML='<div class="empty"><div class="spinner dark" style="margin:0 auto 10px"></div>กำลังโหลด…</div>'; return true; }
+  if(DATA.err){ el.innerHTML=`<div class="empty">${esc(TL("Couldn't load data — check your connection and open this page again",'โหลดข้อมูลไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วเปิดหน้านี้อีกครั้ง'))}</div>`; return true; }
+  if(!DATA.loaded){ el.innerHTML=`<div class="empty"><div class="spinner dark" style="margin:0 auto 10px"></div>${esc(i18n.t('loading'))}</div>`; return true; }
   return false;
 }
 
@@ -1473,11 +1522,11 @@ function stationHCard(s,p,hot){
     <div class="row1">
       <div class="logo-circle" style="width:42px;height:42px"><svg class="ic" style="width:22px;height:22px;color:var(--red)"><use href="#i-fire"/></svg></div>
       <div style="min-width:0"><div class="nm">${esc(s.name||s.id)}</div><div class="sub">${esc(s.site||'')}${s.location?' · '+esc(s.location):''}</div></div>
-      <span class="flag" title="${ST_LABEL[p.status]}"><svg class="ic" style="width:17px;height:17px;color:${flagC};fill:${flagC}"><use href="#i-flag"/></svg></span>
+      <span class="flag" title="${esc(stLabel(p.status))}"><svg class="ic" style="width:17px;height:17px;color:${flagC};fill:${flagC}"><use href="#i-flag"/></svg></span>
     </div>
     <div class="id">${esc(s.id)}</div>
     <div class="due">${esc(dueText(p))}</div>
-    <div class="foot">${statusTag(p)}<span class="go">ตรวจ <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
+    <div class="foot">${statusTag(p)}<span class="go">${esc(TL('Inspect','ตรวจ'))} <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
   </div>`;
 }
 function stationLCard(s,p){
@@ -1489,13 +1538,13 @@ function stationLCard(s,p){
     </div>
     <div class="mid">
       <div class="t"><h3>${esc(s.id)}</h3><p>${esc(dueText(p))}</p></div>
-      <span class="tag">${SHIFT_TH[p.cur.shift]}</span>${statusTag(p)}
+      <span class="tag">${esc(shiftLabel(p.cur.shift))}</span>${statusTag(p)}
     </div>
-    <div class="bar"><span class="hint" style="margin:0 0 0 6px">${p.last?'ตรวจล่าสุด '+esc(fmtD(p.last)):'ยังไม่มีประวัติ'}${s.assignedToName?' · '+esc(s.assignedToName):''}</span><span class="go">ตรวจ <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
+    <div class="bar"><span class="hint" style="margin:0 0 0 6px">${p.last?esc(TL('Last inspected','ตรวจล่าสุด'))+' '+esc(fmtD(p.last)):esc(TL('No history yet','ยังไม่มีประวัติ'))}${s.assignedToName?' · '+esc(s.assignedToName):''}</span><span class="go">${esc(TL('Inspect','ตรวจ'))} <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
   </div>`;
 }
 function historyCard(i){
-  const res=i.result==='pass'?['green','ผ่าน']:i.result==='needs_repair'?['red','มีของหาย']:['red','ไม่ผ่าน'];
+  const res=i.result==='pass'?['green',TL('Pass','ผ่าน')]:i.result==='needs_repair'?['red',TL('Item missing','มีของหาย')]:['red',TL('Fail','ไม่ผ่าน')];
   const ph=(i.photos||[]);
   const th=ph.slice(0,3).map(x=>`<img src="${esc(thumb(x.url,80))}" alt="" loading="lazy">`).join('')+(ph.length>3?`<span class="more">+${ph.length-3}</span>`:'');
   const miss=(i.missingItems||[]).length;
@@ -1503,17 +1552,17 @@ function historyCard(i){
     <div class="top">
       <div class="logo-circle" style="width:42px;height:42px"><svg class="ic" style="width:22px;height:22px;color:var(--red)"><use href="#i-fire"/></svg></div>
       <div class="t"><b>${esc(i.stationName||i.stationId)}</b><small><svg class="ic" style="width:14px;height:14px"><use href="#i-calendar"/></svg>${esc(fmtDT(insTime(i)))}</small></div>
-      <span class="tag ${res[0]}">${res[1]}</span>
+      <span class="tag ${res[0]}">${esc(res[1])}</span>
     </div>
     <div class="mid">
-      <div class="t"><h3>${esc(i.stationId)}</h3><p>${miss?`อุปกรณ์หาย ${miss} ชิ้น · เปิดเคส CCTV แล้ว`:'อุปกรณ์ครบ'}${i.sealNumber?' · ซีล '+esc(i.sealNumber):''}</p></div>
+      <div class="t"><h3>${esc(i.stationId)}</h3><p>${esc(miss?TL(`${miss} item(s) missing · CCTV case opened`,`อุปกรณ์หาย ${miss} ชิ้น · เปิดเคส CCTV แล้ว`):TL('All equipment present','อุปกรณ์ครบ'))}${i.sealNumber?' · '+esc(TL('seal','ซีล'))+' '+esc(i.sealNumber):''}</p></div>
       ${i.pressureValue!=null?`<span class="tag">${esc(i.pressureValue)} bar</span>`:''}
     </div>
-    <div class="bar"><span class="thumbs">${th||'<span class="hint" style="margin:0 0 0 6px">ไม่มีรูป</span>'}</span><span class="go">ตรวจซ้ำ <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
+    <div class="bar"><span class="thumbs">${th||`<span class="hint" style="margin:0 0 0 6px">${esc(TL('No photos','ไม่มีรูป'))}</span>`}</span><span class="go">${esc(TL('Inspect again','ตรวจซ้ำ'))} <svg class="ic" style="width:17px;height:17px"><use href="#i-arrow"/></svg></span></div>
   </div>`;
 }
 function bindGo(root){ root.querySelectorAll('[data-go]').forEach(el=>{ const go=()=>goToStation(el.dataset.go); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } }; }); }
-function chipsHTML(defs,cur){ return defs.map(([v,l,n])=>`<button type="button" class="chip ${v===cur?'on':''}" data-v="${v}" aria-pressed="${v===cur}">${l}${n!=null?` <span class="n">${n}</span>`:''}</button>`).join(''); }
+function chipsHTML(defs,cur){ return defs.map(([v,l,n])=>`<button type="button" class="chip ${v===cur?'on':''}" data-v="${v}" aria-pressed="${v===cur}">${esc(l)}${n!=null?` <span class="n">${n}</span>`:''}</button>`).join(''); }
 
 /* ---- home ---- */
 let homeFilter='all';
@@ -1521,32 +1570,32 @@ function renderHome(){
   if(!CURRENT_USER) return;
   renderWho();
   const {list,assigned}=myStations();
-  $('myTitle').textContent=assigned?'งานของฉัน':`สถานีในไซต์${CURRENT_USER.site?' '+CURRENT_USER.site:''}`;
-  if(loadingOr($('myStations'))){ $('homeRecent').innerHTML=''; $('remTitle').textContent=DATA.err?'โหลดงานไม่ได้':'กำลังโหลดงาน…'; $('remSub').innerHTML='&nbsp;'; $('remDigits').innerHTML=''; $('homeChips').innerHTML=''; return; }
+  $('myTitle').textContent=assigned?TL('My stations','งานของฉัน'):TL(`Stations at site${CURRENT_USER.site?' '+CURRENT_USER.site:''}`,`สถานีในไซต์${CURRENT_USER.site?' '+CURRENT_USER.site:''}`);
+  if(loadingOr($('myStations'))){ $('homeRecent').innerHTML=''; $('remTitle').textContent=DATA.err?TL("Couldn't load your work",'โหลดงานไม่ได้'):TL('Loading your work…','กำลังโหลดงาน…'); $('remSub').innerHTML='&nbsp;'; $('remDigits').innerHTML=''; $('homeChips').innerHTML=''; return; }
   const all=withPlan(list).sort(byUrgency);
   const cnt=k=>all.filter(x=>x.p.status===k).length;
-  $('homeChips').innerHTML=chipsHTML([['all','ทั้งหมด',all.length],['overdue','พลาดกะก่อน',cnt('overdue')],['soon','รอตรวจกะนี้',cnt('soon')],['ok','ตรวจแล้วกะนี้',cnt('ok')],['never','ยังไม่เคยตรวจ',cnt('never')]],homeFilter);
+  $('homeChips').innerHTML=chipsHTML([['all',TL('All','ทั้งหมด'),all.length],['overdue',stLabel('overdue'),cnt('overdue')],['soon',stLabel('soon'),cnt('soon')],['ok',stLabel('ok'),cnt('ok')],['never',stLabel('never'),cnt('never')]],homeFilter);
   $('homeChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ homeFilter=c.dataset.v; renderHome(); });
   $('bellDot').hidden=!cnt('overdue');
   // reminder = most urgent station
   const nx=all[0];
-  if(!nx){ $('remTitle').textContent='ยังไม่มีสถานีในความรับผิดชอบ'; $('remSub').textContent='สแกน QR ที่สถานีเพื่อเริ่มตรวจ'; $('remDigits').innerHTML=''; $('remind').onclick=null; }
+  if(!nx){ $('remTitle').textContent=TL('No stations assigned to you yet','ยังไม่มีสถานีในความรับผิดชอบ'); $('remSub').textContent=TL('Scan the QR code at a station to start','สแกน QR ที่สถานีเพื่อเริ่มตรวจ'); $('remDigits').innerHTML=''; $('remind').onclick=null; }
   else{
-    $('remTitle').textContent=nx.p.status==='overdue'?'ถึงเวลาตรวจแล้ว':'สถานีถัดไปที่ต้องตรวจ';
+    $('remTitle').textContent=nx.p.status==='overdue'?TL('Inspection overdue','ถึงเวลาตรวจแล้ว'):TL('Next station to inspect','สถานีถัดไปที่ต้องตรวจ');
     $('remSub').textContent=`${nx.s.id} · ${nx.s.name||''}`;
     const dg=$('remDigits');
-    if(nx.p.status==='never'){ dg.className='digits over'; dg.innerHTML='<em>ยังไม่เคยตรวจ</em>'; }
-    else if(nx.p.status==='ok'){ dg.className='digits'; dg.innerHTML='<em>ตรวจครบกะนี้แล้ว</em>'; }
+    if(nx.p.status==='never'){ dg.className='digits over'; dg.innerHTML=`<em>${esc(stLabel('never'))}</em>`; }
+    else if(nx.p.status==='ok'){ dg.className='digits'; dg.innerHTML=`<em>${esc(TL('All done this shift','ตรวจครบกะนี้แล้ว'))}</em>`; }
     else{ const n=nx.p.hoursLeft; dg.className='digits'+(nx.p.status==='overdue'?' over':'');
-      dg.innerHTML=String(Math.min(n,99)).padStart(2,'0').split('').map(c=>`<i>${c}</i>`).join('')+'<em>ชม. ก่อนจบกะ</em>'; }
+      dg.innerHTML=String(Math.min(n,99)).padStart(2,'0').split('').map(c=>`<i>${c}</i>`).join('')+`<em>${esc(TL('h left in shift','ชม. ก่อนจบกะ'))}</em>`; }
     $('remind').querySelector('.remind-row').onclick=()=>goToStation(nx.s.id);
     $('remind').querySelector('.remind-row').style.cursor='pointer';
   }
   const shown=all.filter(x=>homeFilter==='all'||x.p.status===homeFilter).slice(0,10);
-  $('myStations').innerHTML=shown.length?shown.map((x,k)=>stationHCard(x.s,x.p,k===0)).join(''):'<div class="empty" style="flex:1">ไม่มีสถานีในกลุ่มนี้</div>';
+  $('myStations').innerHTML=shown.length?shown.map((x,k)=>stationHCard(x.s,x.p,k===0)).join(''):`<div class="empty" style="flex:1">${esc(TL('No stations in this group','ไม่มีสถานีในกลุ่มนี้'))}</div>`;
   bindGo($('myStations'));
   const rec=DATA.ins.slice(0,3);
-  $('homeRecent').innerHTML=rec.length?rec.map(historyCard).join(''):'<div class="empty">ยังไม่มีประวัติการตรวจ กดปุ่มสแกนด้านล่างเพื่อเริ่มตรวจสถานีแรก</div>';
+  $('homeRecent').innerHTML=rec.length?rec.map(historyCard).join(''):`<div class="empty">${esc(TL('No inspections yet — tap the scan button below to inspect your first station','ยังไม่มีประวัติการตรวจ กดปุ่มสแกนด้านล่างเพื่อเริ่มตรวจสถานีแรก'))}</div>`;
   bindGo($('homeRecent'));
 }
 
@@ -1556,19 +1605,19 @@ function renderStations(){
   if(!CURRENT_USER) return;
   const el=$('stList');
   const {list,assigned}=myStations();
-  $('stScope').querySelector('[data-v="mine"]').textContent=assigned?'งานของฉัน':'สถานีในไซต์';
+  $('stScope').querySelector('[data-v="mine"]').textContent=assigned?TL('My stations','งานของฉัน'):TL('Site stations','สถานีในไซต์');
   if(loadingOr(el)){ $('stChips').innerHTML=''; $('stCount').textContent=''; return; }
   const base=withPlan(stScope==='mine'?list:DATA.stations);
   const q=$('stSearch').value.trim().toLowerCase();
   const searched=base.filter(x=>!q||`${x.s.id} ${x.s.name||''} ${x.s.location||''}`.toLowerCase().includes(q));
   const cnt=k=>searched.filter(x=>x.p.status===k).length;
-  $('stChips').innerHTML=chipsHTML([['all','ทั้งหมด',searched.length],['overdue','พลาดกะก่อน',cnt('overdue')],['soon','รอตรวจกะนี้',cnt('soon')],['never','ยังไม่เคยตรวจ',cnt('never')],['ok','ปกติ',cnt('ok')]],stFilter);
+  $('stChips').innerHTML=chipsHTML([['all',TL('All','ทั้งหมด'),searched.length],['overdue',stLabel('overdue'),cnt('overdue')],['soon',stLabel('soon'),cnt('soon')],['never',stLabel('never'),cnt('never')],['ok',TL('OK','ปกติ'),cnt('ok')]],stFilter);
   $('stChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ stFilter=c.dataset.v; renderStations(); });
   let rows=searched.filter(x=>stFilter==='all'||x.p.status===stFilter);
   const sort=$('stSort').value;
   rows.sort(sort==='name'?(a,b)=>a.s.id.localeCompare(b.s.id):sort==='last'?(a,b)=>(b.p.last||0)-(a.p.last||0):byUrgency);
-  $('stCount').textContent=`พบ ${rows.length} สถานี`;
-  el.innerHTML=rows.length?rows.map(x=>stationLCard(x.s,x.p)).join(''):'<div class="empty">ไม่พบสถานีที่ตรงกับคำค้น</div>';
+  $('stCount').textContent=TL(`${rows.length} station${rows.length===1?'':'s'}`,`พบ ${rows.length} สถานี`);
+  el.innerHTML=rows.length?rows.map(x=>stationLCard(x.s,x.p)).join(''):`<div class="empty">${esc(TL('No stations match your search','ไม่พบสถานีที่ตรงกับคำค้น'))}</div>`;
   bindGo(el);
 }
 
@@ -1580,11 +1629,11 @@ function renderHistory(){
   if(loadingOr(el)){ $('hiChips').innerHTML=''; $('hiCount').textContent=''; return; }
   const all=DATA.ins;
   const f={all:()=>true,pass:i=>i.result==='pass',fail:i=>i.result!=='pass',missing:i=>(i.missingItems||[]).length>0};
-  $('hiChips').innerHTML=chipsHTML([['all','ทั้งหมด',all.length],['pass','ผ่าน',all.filter(f.pass).length],['fail','ไม่ผ่าน',all.filter(f.fail).length],['missing','มีของหาย',all.filter(f.missing).length]],hiFilter);
+  $('hiChips').innerHTML=chipsHTML([['all',TL('All','ทั้งหมด'),all.length],['pass',TL('Pass','ผ่าน'),all.filter(f.pass).length],['fail',TL('Fail','ไม่ผ่าน'),all.filter(f.fail).length],['missing',TL('Item missing','มีของหาย'),all.filter(f.missing).length]],hiFilter);
   $('hiChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ hiFilter=c.dataset.v; renderHistory(); });
   const rows=all.filter(f[hiFilter]);
-  $('hiCount').textContent=`${rows.length} รายการ`;
-  el.innerHTML=rows.length?rows.slice(0,60).map(historyCard).join('')+(rows.length>60?'<div class="empty">แสดง 60 รายการล่าสุด</div>':''):'<div class="empty">ยังไม่มีรายการในกลุ่มนี้</div>';
+  $('hiCount').textContent=TL(`${rows.length} inspection${rows.length===1?'':'s'}`,`${rows.length} รายการ`);
+  el.innerHTML=rows.length?rows.slice(0,60).map(historyCard).join('')+(rows.length>60?`<div class="empty">${esc(TL('Showing the latest 60','แสดง 60 รายการล่าสุด'))}</div>`:''):`<div class="empty">${esc(TL('Nothing in this group yet','ยังไม่มีรายการในกลุ่มนี้'))}</div>`;
   bindGo(el);
 }
 
@@ -1639,10 +1688,27 @@ function initSlide(){
   th.addEventListener('pointermove',e=>{ if(!drag) return; dx=Math.max(0,Math.min(max(),e.clientX-x0)); if(dx>6) moved=true; setX(dx); });
   const end=()=>{ if(!drag) return; drag=false; th.classList.remove('drag');
     if(dx>=max()*0.85) fire();
-    else{ reset(); if(!moved) toast('เลื่อนปุ่มไปทางขวาจนสุดเพื่อบันทึกผล'); } };
+    else{ reset(); if(!moved) toast(TL('Slide the button all the way to the right to save','เลื่อนปุ่มไปทางขวาจนสุดเพื่อบันทึกผล')); } };
   th.addEventListener('pointerup',end); th.addEventListener('pointercancel',end);
   th.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&!submitting){ e.preventDefault(); fire(); } });
   th.addEventListener('click',e=>e.preventDefault());
+}
+
+/* ---- language switch ---- */
+function setLoginHint(){
+  const h=$('loginStationHint'); if(!h) return;
+  h.innerHTML = CURRENT_STATION
+    ? `${esc(TL('Sign in to inspect station','เข้าสู่ระบบเพื่อตรวจสถานี'))} <b>${esc(CURRENT_STATION.id)}</b>`
+    : esc(TL('Sign in with your employee ID','เข้าสู่ระบบด้วยรหัสพนักงานของคุณ'));
+}
+/** หลังสลับภาษา: data-i18n ถูกแปลแล้ว — วาดส่วนที่ JS สร้างใหม่
+ * (ปุ่มสลับภาษาอยู่ที่หน้า login และโปรไฟล์เท่านั้น จึงไม่ต้องวาดฟอร์มตรวจที่กรอกค้างใหม่) */
+function langChanged(){
+  setLoginHint();
+  if(!CURRENT_USER) return;
+  renderWho();
+  if($(SCREEN[curTab])?.classList.contains('on')) RENDER[curTab]();
+  if($('scrSuccess').classList.contains('on') && LAST_SUCCESS && CURRENT_STATION) renderSuccess(...LAST_SUCCESS);
 }
 
 /* ============ BOOT ============ */
@@ -1661,13 +1727,13 @@ if('NDEFReader' in window){
   $('btnNfc').addEventListener('click', async ()=>{
     try{
       const r=new NDEFReader(); await r.scan();
-      $('btnNfc').innerHTML='📡 แตะป้าย NFC ที่สถานี…';
+      $('btnNfc').textContent='📡 '+TL('Tap the NFC tag at the station…','แตะป้าย NFC ที่สถานี…');
       r.onreading=ev=>{
         let sid=''; for(const rec of ev.message.records){ try{ sid=new TextDecoder().decode(rec.data); }catch(e){} }
         try{ const u=new URL(sid); sid=u.searchParams.get('station')||sid; }catch(e){}
         if(sid) goToStation(sid.trim().toUpperCase());
       };
-    }catch(e){ alert('เปิด NFC ไม่ได้: '+e.message+'\nตรวจสอบว่าเปิด NFC ในเครื่องและใช้ Chrome (Android)'); }
+    }catch(e){ alert(TL("Couldn't start NFC: ",'เปิด NFC ไม่ได้: ')+e.message+'\n'+TL('Check that NFC is on and you are using Chrome on Android','ตรวจสอบว่าเปิด NFC ในเครื่องและใช้ Chrome (Android)')); }
   });
 }
 
@@ -1681,7 +1747,9 @@ window.addEventListener('unhandledrejection',e=>{ console.error(e.reason); });
   // เปิดผ่าน LINE/Facebook in-app browser → กล้อง/อัปรูปมักเด้ง ให้เปิดใน Chrome/Safari แทน
   const ua=navigator.userAgent||'';
   if(/\bLine\//i.test(ua)){ const u=new URL(location.href); if(!u.searchParams.has('openExternalBrowser')){ u.searchParams.set('openExternalBrowser','1'); location.replace(u); return; } }
-  if(/FBAN|FBAV|Instagram/i.test(ua)){ setTimeout(()=>toast('แนะนำให้เปิดลิงก์นี้ใน Chrome/Safari (เมนู ⋮ → เปิดในเบราว์เซอร์) เพื่อให้ถ่ายรูปได้เสถียร',true),800); }
+  if(/FBAN|FBAV|Instagram/i.test(ua)){ setTimeout(()=>toast(TL('Open this link in Chrome/Safari (menu ⋮ → Open in browser) so the camera works reliably','แนะนำให้เปิดลิงก์นี้ใน Chrome/Safari (เมนู ⋮ → เปิดในเบราว์เซอร์) เพื่อให้ถ่ายรูปได้เสถียร'),true),800); }
+  i18n.bind();   // ผูกปุ่ม EN/ไทย (#langBtn) + แปล markup ครั้งแรก
+  $('pfLang').addEventListener('click',()=>i18n.toggleLang());
   const saved=getSavedUser();
   if(saved && INSPECT_ROLES.includes(saved.role||'inspector')){ CURRENT_USER=saved; renderWho(); verifySavedUser(saved); }
   else if(saved){ clearUser(); }   // session เก่าของ viewer (ก่อนจำกัดสิทธิ์) ใช้ส่งผลตรวจไม่ได้
@@ -1694,21 +1762,21 @@ window.addEventListener('unhandledrejection',e=>{ console.error(e.reason); });
 <!-- รูปตัวอย่างอุปกรณ์ (B5/B6) — ผู้ตรวจกดดูเพื่อเทียบว่าอุปกรณ์ถูกต้องไหม -->
 <div class="ex-modal" id="exModal" role="dialog" aria-modal="true" aria-labelledby="exCap" aria-hidden="true">
   <div class="ex-box">
-    <button class="ex-close" id="exClose" type="button" aria-label="ปิดรูปตัวอย่าง">✕</button>
+    <button class="ex-close" id="exClose" type="button" aria-label="ปิดรูปตัวอย่าง" data-i18n-aria="ex_close">✕</button>
     <img id="exImg" alt="รูปตัวอย่างอุปกรณ์อ้างอิง">
     <div class="ex-cap" id="exCap"></div>
   </div>
 </div>
 
-<div id="camModal" role="dialog" aria-modal="true" aria-label="กล้องถ่ายรูปหลักฐาน">
+<div id="camModal" role="dialog" aria-modal="true" aria-label="กล้องถ่ายรูปหลักฐาน" data-i18n-aria="cam_label">
   <video id="camVideo" playsinline autoplay muted></video>
   <div id="camFlash"></div>
   <div id="camMsg"></div>
   <div id="camTop"><span id="camCount">ถ่ายแล้ว 0 รูป</span><button type="button" id="camTorch" style="display:none">🔦 ไฟฉาย</button></div>
   <div id="camBar">
-    <button type="button" class="side" id="camNative">ใช้กล้อง<br>ของเครื่อง</button>
-    <button type="button" id="camShot" aria-label="ถ่ายรูป"></button>
-    <button type="button" class="side" id="camDone" style="font-size:15px">เสร็จ ✓</button>
+    <button type="button" class="side" id="camNative" data-i18n-html="cam_native">ใช้กล้อง<br>ของเครื่อง</button>
+    <button type="button" id="camShot" aria-label="ถ่ายรูป" data-i18n-aria="cam_shot"></button>
+    <button type="button" class="side" id="camDone" style="font-size:15px" data-i18n="cam_done">เสร็จ ✓</button>
   </div>
 </div>
 </body>

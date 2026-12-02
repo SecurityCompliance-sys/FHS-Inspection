@@ -217,7 +217,7 @@ across accounts name the variable differently, and `EMAILJS.toEmailVar` picks th
 ## i18n
 
 Thai is the default; language is stored in `localStorage` under `fhs_lang` (shared across pages) and
-toggled by `#langBtn`, which `i18n.bind()` wires up. Two mechanisms coexist: `data-i18n` attributes
+toggled by `#langBtn`, which `i18n.bind()` wires up. On the inspector app (`index.html`) the toggle is on the login screen (`#langBtn`) and in Profile (`#pfLang`) only — never mid-inspection, so a half-filled form is never re-rendered. Values written to Firestore (results, statuses, checklist codes) never depend on the language; the photo watermark always uses the Thai date format. Two mechanisms coexist: `data-i18n` attributes
 swapped by `applyLang()`, and an inline helper for JS-built strings.
 
 **Naming gotcha:** the inline helper is **`TL(en, th)` — never `L`**, because pages that load Leaflet
