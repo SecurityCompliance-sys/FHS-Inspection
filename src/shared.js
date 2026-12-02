@@ -228,6 +228,8 @@ export async function signIn(udb, id, pw, roles, TL = (en, th) => th) {
     try {
       await runTransaction(udb, async (tx) => {
         const cur = (await tx.get(ref)).data() || {};
+        const lu = tsDate(cur.lockedUntil);
+        if (lu && lu.getTime() > Date.now()) { locked = true; return; }   // ล็อกอยู่แล้ว — ไม่นับซ้ำ/ไม่ต่อเวลาล็อก
         fails = (cur.failedAttempts || 0) + 1;
         locked = fails >= max;
         tx.update(ref, locked
