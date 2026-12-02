@@ -16,6 +16,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- เริ่มต่อ Firestore และโหลดโมดูลหลักพร้อมกับ HTML (เดิมรู้ว่าต้องโหลดหลังอ่านสคริปต์ทีละชั้น) -->
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/shared.js">
+<link rel="modulepreload" href="src/i18n.js">
 <link rel="stylesheet" href="src/liquid-nav.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
@@ -319,15 +326,17 @@ tr:hover td{background:#F5FAFE}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ===== CONFIG — รวมไว้ที่ src/config.js ที่เดียว (อย่าก็อปค่ามาวางซ้ำ) ===== */
 import { FIREBASE_CONFIG, EMAILJS, SITE_RECIPIENTS, isPlaceholder, parseRecipients, PAGES, pageUrl } from './src/config.js';
-import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, readAdminSession, writeAdminSession,
+import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, readAdminSession, writeAdminSession, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
          clearAdminSession, verifyAdminSession } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
-const app=initializeApp(FIREBASE_CONFIG); const db=getFirestore(app);
+const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นรายงานทันที
+const udb=privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
+registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
 const $=id=>document.getElementById(id);
 
 /* ===== i18n (TH / EN) — ใช้คีย์ fhs_lang ร่วมกับ dashboard / admin ===== */
@@ -363,13 +372,14 @@ const fmtTL = (d) => fmt(d, i18n.lang);    // วันที่ + เวลา 
 function weekRange(off=0){ const n=new Date(); const day=(n.getDay()+6)%7; const mon=new Date(n); mon.setDate(n.getDate()-day-off*7); mon.setHours(0,0,0,0); const end=new Date(mon); end.setDate(mon.getDate()+7); return {start:mon,end}; }
 
 let STATIONS=[],INSPECTIONS=[],CASES=[],ADMIN=null,LAST_REPORT=null;
+let SESSION_OK=Promise.resolve(true);   // ผลตรวจสิทธิ์กับ Firestore (ดู init ท้ายไฟล์)
 
 async function gateLogin(){
   const id=$('gId').value.trim().toUpperCase(),pw=$('gPw').value,a=$('gateAlert');a.innerHTML='';
   if(!id||!pw){a.innerHTML='<div class="alert err">'+esc(t('err_fill'))+'</div>';return;}
   const btn=$('gBtn');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap=await getDoc(doc(db,'users',id)); if(!snap.exists())throw new Error(t('err_nouser'));
+    const snap=await getDoc(doc(udb,'users',id)); if(!snap.exists())throw new Error(t('err_nouser'));
     const u=snap.data();
     if(!['admin','viewer'].includes(u.role))throw new Error(t('err_noaccess'));
     if(u.active===false)throw new Error(t('err_disabled'));
@@ -386,11 +396,13 @@ async function boot(){
   const maxOff=Math.max(...[...$('period').options].map(o=>parseInt(o.value)||0));
   const since=Timestamp.fromDate(weekRange(maxOff+1).start);   // เฉพาะช่วงที่รายงานใช้จริง
   const insQ=query(collection(db,'inspections'),where('createdAt','>=',since),orderBy('createdAt','desc'));
-  const [st,ins,cs]=await Promise.all([getDocs(collection(db,'stations')),getDocs(insQ),getDocs(collection(db,'cases'))]);
-  STATIONS=st.docs.map(d=>({id:d.id,...d.data()}));
-  INSPECTIONS=ins.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(tsDate(b.createdAt)?.getTime()||0)-(tsDate(a.createdAt)?.getTime()||0));
-  CASES=cs.docs.map(d=>({id:d.id,...d.data()}));
-  renderReport();
+  // แสดงรายงานจาก cache ในเครื่องทันที แล้ววาดใหม่ด้วยข้อมูลจากเซิร์ฟเวอร์ (หลังยืนยันสิทธิ์)
+  await cacheFirst([collection(db,'stations'),insQ,collection(db,'cases')], ([st,ins,cs])=>{
+    STATIONS=st.docs.map(d=>({id:d.id,...d.data()}));
+    INSPECTIONS=ins.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(tsDate(b.createdAt)?.getTime()||0)-(tsDate(a.createdAt)?.getTime()||0));
+    CASES=cs.docs.map(d=>({id:d.id,...d.data()}));
+    renderReport();
+  }, SESSION_OK, [0,1]);
 }
 
 function inRange(i,r){ const d=tsDate(i.createdAt); return d&&d>=r.start&&d<r.end; }
@@ -581,6 +593,7 @@ async function dispatchEmails(off, jobs, opts){
 }
 
 async function sendEmail(){
+  if(!(await SESSION_OK)) return;   // ส่งอีเมลได้หลังยืนยันสิทธิ์กับ Firestore แล้วเท่านั้น
   const a=$('sendAlert'); a.innerHTML='';
   const btn=$('btnSend');
 
@@ -609,7 +622,7 @@ $('btnSend').onclick=sendEmail;
 $('gBtn').onclick=gateLogin;
 $('gBtn').type='button';
 $('gPw').addEventListener('keydown',e=>{if(e.key==='Enter')gateLogin();});
-$('logout').onclick=()=>{ clearAdminSession(); location.reload(); };
+$('logout').onclick=async()=>{ clearAdminSession(); await wipeLocalData(db); location.reload(); };
 i18n.bind();     // ผูกปุ่ม EN/ไทย + แปล markup ครั้งแรก (data-i18n)
 
 /* ============================================================================
@@ -688,14 +701,20 @@ async function runAutoSend(params){
   const params=new URLSearchParams(location.search);
   if(params.get('autosend')==='1'){ return runAutoSend(params); }
 
-  const s=readAdminSession();
-  if(!s) return;                                // ยังไม่ล็อกอิน → แสดงหน้า gate
-  const verified=await verifyAdminSession(db);
-  if(verified){ ADMIN=verified; boot(); }
-  else{
+  if(sessionStorage.getItem('fhs_revoked')){     // รอบก่อนตรวจสิทธิ์ไม่ผ่าน → โชว์เหตุผลบนหน้า login
+    sessionStorage.removeItem('fhs_revoked');
     const a=$('gateAlert');
     if(a) a.innerHTML='<div class="alert warn">'+esc(t('sess_expired'))+'</div>';
+    return;
   }
+  const s=readAdminSession();
+  if(!s) return;                                // ยังไม่ล็อกอิน → แสดงหน้า gate
+  // ตรวจสิทธิ์ขนานกับการโหลด: ระหว่างรอแสดงได้เฉพาะข้อมูลใน cache ของเครื่องนี้ ข้อมูลใหม่รอผลตรวจ
+  SESSION_OK=verifyAdminSession(udb).then(v=>{
+    if(v){ ADMIN=v; $('adminName').textContent=ADMIN.name; return true; }
+    sessionStorage.setItem('fhs_revoked','1'); location.reload(); return false;
+  });
+  ADMIN=s; boot();
 })();
 </script>
 <script type="module" src="src/liquid-nav.js"></script>

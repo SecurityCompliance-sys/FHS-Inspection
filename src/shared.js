@@ -5,7 +5,10 @@
  * รวมมาไว้ที่เดียวเพื่อให้แก้บั๊กครั้งเดียวมีผลทั้งระบบ
  * ==========================================================================*/
 
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, getDocs, getDocsFromCache, getFirestore, initializeFirestore,
+         persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
+         waitForPendingWrites } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 /* ---------------------------------------------------------------------------
  * 1) esc — escape สำหรับ HTML ทั้ง text node และ attribute
@@ -266,3 +269,90 @@ export const isOnline = () => navigator.onLine !== false;
 
 /** ปี พ.ศ. สำหรับเอกสารไทย (2026 → 2569) */
 export const thaiYear = (d = new Date()) => d.getFullYear() + 543;
+
+/* ---------------------------------------------------------------------------
+ * 12) Firestore + cache ในเครื่อง — เปิดหน้า/สลับเมนูแล้วเห็นข้อมูลทันที
+ *
+ * openDb(app): Firestore ที่เก็บ cache ลง IndexedDB และใช้ร่วมกันได้หลายแท็บ
+ *   (แทน enableIndexedDbPersistence เดิมที่ล็อกได้แท็บเดียว — เปิดหน้าตรวจกับ
+ *   Dashboard พร้อมกันจะชนกัน) ถ้าเครื่อง/เบราว์เซอร์ไม่รองรับ IndexedDB
+ *   (บาง in-app browser, private mode) Firestore จะถอยไปใช้ cache ในหน่วยความจำเอง
+ *   งานที่บันทึกตอนออฟไลน์ยังเข้าคิวและส่งเมื่อกลับมาออนไลน์เหมือนเดิม
+ * -------------------------------------------------------------------------*/
+export function openDb(app) {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    });
+  } catch (e) {
+    console.warn("FHS: Firestore cache ในเครื่องใช้ไม่ได้ — ใช้แบบไม่ cache แทน", e);
+    return getFirestore(app);
+  }
+}
+
+/* privateDb(app): Firestore แยกอีกตัวที่ "ไม่" เก็บอะไรลงเครื่อง (cache ในหน่วยความจำเท่านั้น)
+ * ใช้กับ collection `users` ทุกครั้ง — เอกสารผู้ใช้มี passwordHash + salt จึงห้ามไปค้างใน IndexedDB */
+export function privateDb(app) {
+  const name = "fhs-private";
+  const a = getApps().find((x) => x.name === name) || initializeApp(app.options, name);
+  return getFirestore(a);
+}
+
+/* wipeLocalData(db): ตอนออกจากระบบ ล้าง cache Firestore ในเครื่อง (เครื่องใช้ร่วมกัน)
+ * ⚠️ ถ้ายังมีงานที่บันทึกตอนออฟไลน์แต่ยังส่งไม่ขึ้น จะ "ไม่ล้าง" — ไม่งั้นผลตรวจหาย
+ * คืน true ถ้าล้างแล้ว */
+export async function wipeLocalData(db, waitMs = 1500) {
+  try {
+    const synced = await Promise.race([
+      waitForPendingWrites(db).then(() => true),
+      new Promise((r) => setTimeout(() => r(false), waitMs)),
+    ]);
+    if (!synced) return false;
+    await terminate(db);
+    await clearIndexedDbPersistence(db);   // ล้มเหลวได้ถ้ายังเปิดแอปอีกแท็บอยู่ — ไม่เป็นไร
+    return true;
+  } catch (e) {
+    console.warn("FHS: ล้าง cache ในเครื่องไม่สำเร็จ", e);
+    return false;
+  }
+}
+
+/* cacheFirst(queries, apply, gate, needed)
+ *   1. เริ่มดึงจากเซิร์ฟเวอร์ทันที (ขนานกัน)
+ *   2. ระหว่างรอ: อ่านชุดล่าสุดจาก cache ในเครื่อง → apply(snaps, true)
+ *      เฉพาะเมื่อ query ที่ระบุใน needed (index) มีข้อมูลครบ — กันวาดหน้าจากข้อมูลครึ่ง ๆ กลาง ๆ
+ *   3. เซิร์ฟเวอร์ตอบ + gate ผ่าน (เช่น ตรวจสิทธิ์ผู้ใช้เสร็จ) → apply(snaps, false)
+ * gate: Promise<boolean> — ข้อมูลใหม่จากเซิร์ฟเวอร์จะแสดงหลังยืนยันสิทธิ์แล้วเท่านั้น
+ *   (ข้อมูลจาก cache คือข้อมูลที่เครื่องนี้มีอยู่แล้ว จึงแสดงก่อนได้)
+ * คืนค่า true ถ้าได้ข้อมูลจากเซิร์ฟเวอร์ / false ถ้า gate ไม่ผ่าน หรือเซิร์ฟเวอร์ล้มเหลวแต่แสดงจาก cache แล้ว
+ * โยน error เมื่อเซิร์ฟเวอร์ล้มเหลวและยังไม่มีอะไรแสดง */
+export async function cacheFirst(queries, apply, gate = Promise.resolve(true), needed = [0]) {
+  const fresh = Promise.all(queries.map((q) => getDocs(q)));
+  fresh.catch(() => {});                       // กัน unhandled rejection ระหว่างแสดง cache
+  let cached = null;
+  try {
+    cached = await Promise.all(queries.map((q) => getDocsFromCache(q)));
+  } catch { /* ไม่มี cache ในเครื่อง — รอเซิร์ฟเวอร์อย่างเดียว */ }
+  const shown = !!cached && needed.every((i) => cached[i] && !cached[i].empty);
+  if (shown) apply(cached, true);
+  if (!(await gate)) return false;
+  let snaps;
+  try {
+    snaps = await fresh;
+  } catch (e) {
+    if (!shown) throw e;
+    console.warn("FHS: โหลดข้อมูลล่าสุดไม่สำเร็จ — แสดงชุดที่มีในเครื่อง", e);
+    return false;
+  }
+  apply(snaps, false);
+  return true;
+}
+
+/* registerServiceWorker(): ทุกหน้าต้องลงทะเบียน SW เอง — เดิมมีแค่หน้าตรวจ (index.html)
+ * คนที่ใช้แต่ Dashboard/รายงาน/Admin จึงไม่เคยได้ cache เลย ทุกครั้งที่เปิดหน้าต้องโหลดใหม่หมด */
+export function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  const go = () => navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (document.readyState === "complete") go();
+  else window.addEventListener("load", go, { once: true });
+}
