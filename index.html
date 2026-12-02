@@ -617,16 +617,25 @@ let submitting = false;
 /* id ของผลตรวจ สร้างในเครื่องตอนกดบันทึกครั้งแรก และเก็บลง draft ทันที
  * ถ้าเน็ตหลุด/แอปถูกปิดกลางทาง แล้วกดบันทึกซ้ำ จะเขียนทับเอกสารเดิม (id เดิม) ไม่เกิดผลตรวจซ้ำ */
 let SUBMIT_ID = null;
-let CUR_SHIFT = null;   // 'day' | 'night' — กะที่ผู้ตรวจเลือก (ค่าเริ่มต้นตามเวลา shiftOf())
+/* กะที่ผลตรวจนี้จะถูกบันทึก ({shift,date,key}) — กำหนด "ตอนเลือก" ไม่ใช่ตอนกดบันทึก
+ * เลือกกะเดียวกับเวลาตอนนี้ = กะนี้, เลือกอีกกะ = กะก่อนหน้า (เช่น ปิดงานกะคืนตอน 07:30)
+ * เก็บ key ลง draft ด้วย → ฟอร์มที่เปิดค้างข้ามเวลาเปลี่ยนกะ ไม่เปลี่ยนไปบันทึกเป็นกะอื่นเอง */
+let CUR_SHIFT = null;
 function setShift(v){
-  CUR_SHIFT=v;
-  document.querySelectorAll('.shift-tog').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.shift===v)));
-}
-/** กะของผลตรวจนี้: ตรงกับเวลาปัจจุบัน = กะนี้, ผู้ตรวจเลือกอีกกะ = กะก่อนหน้า (เช่น ปิดงานกะคืนตอน 07:30) */
-function chosenShift(){
   const cur=shiftOf();
-  return (!CUR_SHIFT || CUR_SHIFT===cur.shift) ? cur : prevShift(cur);
+  CUR_SHIFT = v===cur.shift ? cur : prevShift(cur);
+  markShift();
 }
+/** คืนค่ากะจาก draft ถ้ายังเป็นกะนี้หรือกะก่อนหน้า (draft เก่ากว่านั้น = ใช้กะปัจจุบัน) */
+function restoreShift(key){
+  const cur=shiftOf(), prev=prevShift(cur);
+  CUR_SHIFT = key===prev.key ? prev : cur;
+  markShift();
+}
+function markShift(){ document.querySelectorAll('.shift-tog').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.shift===CUR_SHIFT.shift))); }
+const chosenShift = () => CUR_SHIFT || shiftOf();
+/** key ล่าสุดของสถานี — ไม่ย้อนกลับ ถ้าบันทึกกะก่อนหน้าหลังจากที่กะนี้ตรวจไปแล้ว (key เรียงตามเวลาได้: YYYY-MM-DD:day < :night) */
+const newerShiftKey = (a, b) => (a||'') > (b||'') ? a : b;
 const SUBMIT_WAIT_MS = 10000;   // ออนไลน์แต่เซิร์ฟเวอร์ยังไม่ตอบภายในเวลานี้ → ถือว่าเข้าคิวในเครื่องแล้ว ไม่ให้ปุ่มค้าง
 let gps = {lat:null,lng:null,distance:null,ok:false};
 /* ถ้าผู้ตรวจยืนยันบันทึกจากระยะไกล เก็บเหตุผลไว้ในตัวเอกสารผลตรวจ (A5)
@@ -706,11 +715,13 @@ function signOutWith(msg){
 }
 function saveUser(u, keepExp=false){
   let exp=Date.now()+LOGIN_TTL_MS;
-  if(keepExp){ try{ const o=JSON.parse(localStorage.getItem('fhs_user')||'null'); if(o?.exp) exp=o.exp; }catch(e){} }
-  try{ localStorage.setItem('fhs_user', JSON.stringify({u, exp})); }catch(e){} try{ sessionStorage.setItem('fhs_user', JSON.stringify(u)); }catch(e){} }
+  if(keepExp){ for(const st of [()=>localStorage,()=>sessionStorage]){ try{ const o=JSON.parse(st().getItem('fhs_user')||'null'); if(o?.exp){ exp=o.exp; break; } }catch(e){} } }
+  const v=JSON.stringify({u, exp});
+  try{ localStorage.setItem('fhs_user', v); }catch(e){} try{ sessionStorage.setItem('fhs_user', v); }catch(e){} }
 function getSavedUser(){
   try{ const o=JSON.parse(localStorage.getItem('fhs_user')||'null'); if(o&&o.u&&o.exp>Date.now()) return o.u; if(o) localStorage.removeItem('fhs_user'); }catch(e){}
-  try{ const s=JSON.parse(sessionStorage.getItem('fhs_user')||'null'); if(s) return s; }catch(e){}
+  // สำรองเมื่อ localStorage ใช้ไม่ได้ — อายุ session เท่ากัน (ไม่ใช่ทางหลบการหมดอายุ)
+  try{ const o=JSON.parse(sessionStorage.getItem('fhs_user')||'null'); if(o&&o.u&&o.exp>Date.now()) return o.u; if(o) sessionStorage.removeItem('fhs_user'); }catch(e){}
   return null;
 }
 function clearUser(){ try{ localStorage.removeItem('fhs_user'); }catch(e){} try{ sessionStorage.removeItem('fhs_user'); }catch(e){} }
@@ -936,8 +947,9 @@ async function enterInspection(){
   captureGPS();
   SUBMIT_ID=null;
   document.querySelectorAll('.shift-tog').forEach(b=>b.addEventListener('click',()=>{ setShift(b.dataset.shift); saveDraft(); }));
-  setShift(d?.shift||shiftOf().shift);
-  if(d && (!d.user || d.user===CURRENT_USER?.id)) restoreDraft(d);
+  const own = d && (!d.user || d.user===CURRENT_USER?.id);   // draft ของผู้ตรวจคนอื่น ไม่นำมาใช้แม้แต่กะที่เลือก
+  if(own && d.shiftKey) restoreShift(d.shiftKey); else setShift(shiftOf().shift);
+  if(own) restoreDraft(d);
 }
 
 /* ============ DRAFT AUTOSAVE (กันข้อมูลหายตอนเปิดกล้อง) ============ */
@@ -950,7 +962,7 @@ function saveDraft(now){
     if(submitting || !$('scrInspect').classList.contains('on')) return;
     const clNotes={}; CHECKLIST.forEach(c=>{ const i=document.querySelector('#note-'+c.code+' input'); if(i&&i.value) clNotes[c.code]=i.value; });
     const cl={}; Object.entries(clState).forEach(([k,v])=>{ if(v?.status) cl[k]=v.status; });
-    const d={ ts:Date.now(), user:CURRENT_USER?.id||null, submitId:SUBMIT_ID, shift:CUR_SHIFT, cl, clNotes, eq:{...eqState},
+    const d={ ts:Date.now(), user:CURRENT_USER?.id||null, submitId:SUBMIT_ID, shiftKey:CUR_SHIFT?.key||null, cl, clNotes, eq:{...eqState},
       pressure:$('pressure')?.value||'', seal:$('sealNo')?.value||'', notes:$('notes')?.value||'', photos:photos.slice() };
     try{ localStorage.setItem(draftKey(CURRENT_STATION.id), JSON.stringify(d)); }catch(e){}
   };
@@ -1264,7 +1276,7 @@ async function submitInspection(){
       return o;
     });
     batch.update(doc(db,'stations',CURRENT_STATION.id),{
-      equipment:updatedEquipment, lastInspectionAt:serverTimestamp(), lastResult:result, lastShiftKey:shiftNow.key
+      equipment:updatedEquipment, lastInspectionAt:serverTimestamp(), lastResult:result, lastShiftKey:newerShiftKey(CURRENT_STATION.lastShiftKey, shiftNow.key)
     });
 
     // auto-create CCTV cases for missing items (bridge to D3/D4) — id = ผลตรวจ + อุปกรณ์ (ไม่ซ้ำแม้บันทึกซ้ำ)
@@ -1501,7 +1513,7 @@ function patchAfterSubmit(insp,id,result){
   if(!DATA.loaded) return;
   const now=new Date();
   DATA.ins.unshift({...insp,id,createdAt:now,serverTimestamp:now});
-  const st=DATA.stations.find(x=>x.id===insp.stationId); if(st){ st.lastInspectionAt=now; st.lastResult=result; st.lastShiftKey=insp.shiftKey; }
+  const st=DATA.stations.find(x=>x.id===insp.stationId); if(st){ st.lastInspectionAt=now; st.lastResult=result; st.lastShiftKey=newerShiftKey(st.lastShiftKey, insp.shiftKey); }
   DATA.stale=true;     // รีเฟรชเบื้องหลังรอบหน้า โดยไม่ทำให้หน้าจอรอ
 }
 const withPlan=list=>list.map(s=>({s,p:planInfo(s)}));

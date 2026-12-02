@@ -145,6 +145,9 @@ export function stationShiftStatus(st, now = new Date()) {
   if (key >= prev.key) return "due";      // key เรียงตามเวลาได้ ('YYYY-MM-DD:day' < 'YYYY-MM-DD:night')
   return "overdue";
 }
+/** สถานีนี้ต้องตรวจในกะ sh หรือไม่ — สถานีที่เพิ่มเข้าระบบหลังกะนั้นจบ ไม่นับว่าพลาด
+ * (สถานีเก่าที่ไม่มี createdAt นับทุกกะ) */
+export const stationExpectedIn = (st, sh) => { const c = tsDate(st?.createdAt); return !c || c < sh.end; };
 export const SHIFT_LABEL = { day: ["Day shift", "กะกลางวัน"], night: ["Night shift", "กะกลางคืน"] };
 
 /* ---------------------------------------------------------------------------
