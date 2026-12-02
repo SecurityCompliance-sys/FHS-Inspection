@@ -242,7 +242,7 @@ body.fhs-has-liquid-nav .modal-box {
   }
 
   .fhs-liquid-nav__label {
-    max-width: 38px;
+    max-width: 64px; /* fits "Dashboard" at 10.5px on a 320px screen */
     font-size: 10.5px;
   }
 
