@@ -60,7 +60,9 @@ Every page imports from these — **do not copy config or helpers back into the 
 - **`src/shared.js`** — `esc`, `escUrl`, `cld`/`thumb` (Cloudinary transforms), `sha256`, date
   helpers (`tsDate`, `fmt`, `fmtD`, `fmtTime`, `fmtStamp`, `daysAgo`, `isoDay`), `haversine`,
   `store`, `ADMIN_ROLES`, admin-session read/write/verify, `verifyInspector`, `toast`, `$`,
-  `debounce`, `prefersReducedMotion`, `isOnline`, `thaiYear`.
+  `debounce`, `prefersReducedMotion`, `isOnline`, `thaiYear`, `openModal`/`closeModal` (focus trap, Esc,
+  backdrop click unless `data-backdrop="off"`, `[data-close]`, focus restore), `markRevoked`/`takeRevoked`.
+  Pages import `$` from here — don't redeclare it.
 - **`src/i18n.js`** — `createI18n()` (returns `{ lang, t, TL, pick, applyLang, setLang, toggleLang,
   bind }`), `mergeDict()`, and `COMMON` (nav + shared strings). `data-i18n` attributes are applied by
   `applyLang()`; the EN/ไทย button is bound by `bind()`.
@@ -155,7 +157,7 @@ Accessibility conventions already in place — keep them when adding markup: a s
 `#mainContent`, `.sr-only` labels, `:focus-visible` outlines, `@media (prefers-reduced-motion)`,
 `type="button"` on every non-submit button, `alt` on every `<img>`, `aria-live` on alert regions, and
 `role="tab"` + `aria-selected` + `aria-controls` on tab strips. Open modals through `openModal()` /
-`closeModal()` so focus is trapped and restored; don't add inline `on*=` handlers (they block a
+`closeModal()` from `src/shared.js` (every page, including the inspector camera and example-photo dialogs) so focus is trapped and restored; don't add inline `on*=` handlers (they block a
 strict CSP).
 
 ## Backend & data model (Firestore)

@@ -327,6 +327,76 @@ export function toast(msg, isError = false, ms = 4200) {
  * -------------------------------------------------------------------------*/
 export const $ = (id) => document.getElementById(id);
 
+/* ---------------------------------------------------------------------------
+ * 11) modal dialogs — เปิด/ปิดผ่านสองฟังก์ชันนี้เท่านั้น
+ *   - เก็บ element ที่โฟกัสอยู่ก่อนเปิด แล้วคืนโฟกัสตอนปิด
+ *   - กัก Tab ไว้ใน modal ที่อยู่บนสุด, Esc ปิด, คลิกฉากหลังปิด (ปิดได้ด้วย data-backdrop="off")
+ *   - ปุ่มที่มี data-close ปิด modal ที่ครอบอยู่
+ * modal = element ใดก็ได้ที่แสดงด้วย class "on" (เช่น .modal, #camModal)
+ * -------------------------------------------------------------------------*/
+const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+/** ปุ่ม/ช่องที่โฟกัสได้และมองเห็นอยู่จริง (ข้ามตัวที่ display:none เช่นปุ่มไฟฉายบนเครื่องที่ไม่มีไฟ) */
+const focusables = (m) => [...m.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+const modalStack = [];
+const asEl = (x) => (typeof x === "string" ? document.getElementById(x) : x);
+
+/** @param {string|Element} target  @param {{focus?:string, onClose?:()=>void}} [opts] */
+export function openModal(target, opts = {}) {
+  const m = asEl(target); if (!m) return;
+  wireModals();
+  if (!modalStack.some((x) => x.m === m)) modalStack.push({ m, back: document.activeElement, onClose: opts.onClose });
+  m.classList.add("on");
+  m.setAttribute("aria-hidden", "false");
+  setTimeout(() => { const f = (opts.focus && m.querySelector(opts.focus)) || focusables(m)[0]; if (f) f.focus(); }, 30);
+}
+
+export function closeModal(target) {
+  const m = asEl(target); if (!m) return;
+  m.classList.remove("on");
+  m.setAttribute("aria-hidden", "true");
+  const i = modalStack.findIndex((x) => x.m === m);
+  if (i < 0) return;
+  const [{ back, onClose }] = modalStack.splice(i, 1);
+  if (typeof onClose === "function") onClose();
+  if (back && back.focus && document.contains(back)) back.focus();
+}
+
+let modalsWired = false;
+function wireModals() {
+  if (modalsWired) return; modalsWired = true;
+  const top = () => modalStack[modalStack.length - 1];
+  document.addEventListener("click", (e) => {
+    const x = e.target.closest && e.target.closest("[data-close]");
+    if (x) { const m = x.closest('.modal,[role="dialog"]'); if (m) closeModal(m); return; }
+    const t = top();
+    if (t && e.target === t.m && t.m.dataset.backdrop !== "off") closeModal(t.m);
+  });
+  document.addEventListener("keydown", (e) => {
+    const t = top(); if (!t) return;
+    if (e.key === "Escape") { e.preventDefault(); closeModal(t.m); return; }
+    if (e.key !== "Tab") return;
+    // วน Tab / Shift+Tab อยู่ภายใน modal
+    const list = focusables(t.m); if (!list.length) { e.preventDefault(); return; }
+    const first = list[0], last = list[list.length - 1], a = document.activeElement;
+    if (e.shiftKey && (a === first || !t.m.contains(a))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (a === last || !t.m.contains(a))) { e.preventDefault(); first.focus(); }
+  });
+  document.addEventListener("focusin", (e) => {
+    const t = top();
+    if (t && !t.m.contains(e.target)) { const f = focusables(t.m)[0]; if (f) f.focus(); }
+  });
+}
+
+/* ---------------------------------------------------------------------------
+ * 12) back-office: session ถูกยกเลิกระหว่างเปิดหน้า → reload แล้วบอกเหตุผลที่หน้า login
+ * -------------------------------------------------------------------------*/
+const REVOKED_KEY = "fhs_revoked";
+export function markRevoked() { try { sessionStorage.setItem(REVOKED_KEY, "1"); } catch (e) {} }
+/** true ถ้ารอบก่อนถูกยกเลิก session (อ่านครั้งเดียวแล้วล้าง) */
+export function takeRevoked() {
+  try { const v = sessionStorage.getItem(REVOKED_KEY); sessionStorage.removeItem(REVOKED_KEY); return !!v; } catch (e) { return false; }
+}
+
 export function debounce(fn, ms = 300) {
   let t = null;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };

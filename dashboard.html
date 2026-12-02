@@ -40,7 +40,8 @@ body{font-family:"IBM Plex Sans Thai",sans-serif;background:var(--bg);color:var(
 .logo b{font-family:"Bai Jamjuree";font-weight:700;font-size:15px;line-height:1.1}
 .logo span{display:block;font-size:10.5px;color:var(--ice);font-weight:500;letter-spacing:.04em}
 .topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ice)}
-.topbar .right a{color:#fff;cursor:pointer;font-weight:600}
+.topbar .right a,.topbar .right button{color:#fff;cursor:pointer;font-weight:600}
+.topbar .right button{background:none;border:0;font:inherit;font-weight:600;color:inherit;cursor:pointer}
 
 .wrap{max-width:1140px;margin:0 auto;padding:22px 18px 60px}
 
@@ -243,7 +244,7 @@ body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
 .topbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 
 .topbar .right{color:var(--muted)}
-.topbar .right a{color:var(--ink)}
+.topbar .right a,.topbar .right button{color:var(--ink)}
 .logo b{font-weight:600}
 .logo span{color:var(--muted);letter-spacing:0;font-size:11.5px}
 .topbar .logo svg>rect:first-child{fill:var(--sky-deep)}
@@ -338,8 +339,8 @@ tr:hover td{background:#F5FAFE}
 .cmp{border-radius:18px}
 .cmp-col .cl{text-transform:none;letter-spacing:0}
 /* tap targets (ทดสอบ 320–430px) + ตารางรายงานเลื่อนในกรอบบนมือถือ */
-.topbar .right a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
-.topbar .right a:hover{background:rgba(20,34,53,.05)}
+.topbar .right a,.topbar .right button{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
+.topbar .right a:hover,.topbar .right button:hover{background:rgba(20,34,53,.05)}
 .topbar #langBtn{border:1px solid var(--line)!important;color:var(--ink)!important;min-height:36px}
 #histScope a{display:inline-block;padding:10px 4px;margin:-10px 0}
 .report .sec{overflow-x:auto}
@@ -384,9 +385,9 @@ tr:hover td{background:#F5FAFE}
     </a>
   </nav>
   <div class="right">
-    <a id="langBtn" role="button" tabindex="0" aria-label="Switch language">EN</a>
+    <button type="button" id="langBtn" aria-label="Switch language">EN</button>
     <span id="adminName"></span>
-    <a id="logout" data-i18n="signout">ออก</a>
+    <button type="button" id="logout" data-i18n="signout">ออก</button>
   </div>
 </div>
 
@@ -491,7 +492,8 @@ import { FIREBASE_CONFIG, RULES } from './src/config.js';
 import { esc, cld, thumb, sha256, tsDate, fmt as fmtDate, fmtD as fmtDShared, daysAgo, isoDay,
          store, toast, verifyAdminSession, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker,
          privateDb, wipeLocalData,
-         clearAdminSession, prefersReducedMotion, shiftOf, prevShift, shiftKeyOf, stationShiftStatus, SHIFT_LABEL, fmtTime as fmtTimeShared, stationExpectedIn } from './src/shared.js';
+         clearAdminSession, prefersReducedMotion, shiftOf, prevShift, shiftKeyOf, stationShiftStatus, SHIFT_LABEL, fmtTime as fmtTimeShared, stationExpectedIn,
+         $, openModal, closeModal, markRevoked, takeRevoked } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
 const STALE_CASE_DAYS = RULES.staleCaseDays;   // เคสเปิดค้างเกินกี่วัน = ค้างนาน (G3)
@@ -502,7 +504,6 @@ const HISTORY_MAX_ROWS = RULES.historyMaxRows;
 const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นข้อมูลทันที
 const udb=privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
 registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
-const $=id=>document.getElementById(id);
 /* esc / sha256 / tsDate / daysAgo / cld / fmt* ย้ายไป src/shared.js แล้ว
  * หมายเหตุสำคัญ: esc() เวอร์ชันใหม่ escape เครื่องหมายคำพูดด้วย (" ') เพราะค่า
  * จาก Firestore ถูกใส่ลงใน attribute หลายจุด — ของเดิมไม่ escape ทำให้ inject ได้ */
@@ -760,7 +761,7 @@ function renderRecent(){
     const ic=i.result==='pass'?'#0E8A5F':'#D62828';
     return `<div class="row" data-insp="${esc(i.id)}" style="cursor:pointer">
       <div class="av" style="background:rgba(${c==='green'?'14,138,95':'214,40,40'},.12);color:${ic}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">${i.result==='pass'?'<path d="M20 6L9 17l-5-5"/>':'<path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'}</svg></div>
-      <div class="main"><b>${esc(i.stationId)} <span class="badge ${c}">${esc(resultLabel(i.result))}</span>${i.missingItems?.length?` <span class="badge red">${TL('Missing','ของหาย')} ${i.missingItems.length}</span>`:''}</b>
+      <div class="main"><b>${esc(i.stationId)} <span class="badge ${esc(c)}">${esc(resultLabel(i.result))}</span>${i.missingItems?.length?` <span class="badge red">${TL('Missing','ของหาย')} ${i.missingItems.length}</span>`:''}</b>
         <div class="meta">${esc(i.inspectorName||'')} · ${fmt(tsDate(i.createdAt))} ${i.gpsDistanceM!=null?`· ${i.gpsDistanceM} ${TL('m','ม.')}`:''}</div></div>
       <div class="badge gray">${(i.photos?.length||0)} 📷</div></div>`;
   }).join('');
@@ -793,7 +794,7 @@ function renderCases(){
     const rep=tsDate(c.reportedMissingAt); const stale=c.status==='investigating'&&daysAgo(rep)>STALE_CASE_DAYS;
     return `<div class="row" data-case="${esc(c.id)}" style="cursor:pointer">
       <div class="av" style="background:rgba(214,40,40,.1);color:#D62828" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#D62828"><path d="M12 2C9 6 7 8 7 11.5A5 5 0 0 0 12 16a5 5 0 0 0 5-4.5C17 8 15 6 12 2z"/></svg></div>
-      <div class="main"><b>${esc(c.itemName||TL('Item','อุปกรณ์'))} <span class="badge ${sc[c.status]||'gray'}">${esc(caseStatusLabel(c.status))}</span>${stale?` <span class="badge red">${TL('stale','ค้าง')} ${daysAgo(rep)} ${TL('days','วัน')}</span>`:''}</b>
+      <div class="main"><b>${esc(c.itemName||TL('Item','อุปกรณ์'))} <span class="badge ${esc(sc[c.status]||'gray')}">${esc(caseStatusLabel(c.status))}</span>${stale?` <span class="badge red">${TL('stale','ค้าง')} ${daysAgo(rep)} ${TL('days','วัน')}</span>`:''}</b>
         <div class="meta"><span class="mono">${esc(c.stationId)}</span> · ${TL('reported','แจ้ง')} ${fmt(rep)} · ${TL('by','โดย')} ${esc(c.reportedBy||'—')} · 🎥 ${(c.cctvCameras||[]).length} ${TL('cameras','กล้อง')}</div></div>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64708A" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>`;
   }).join('');
@@ -909,7 +910,7 @@ function openInsp(id){
   const cl=i.checklist||{};
   const clHtml=Object.entries(cl).map(([code,v])=>`<div class="cl-line" style="align-items:flex-start"><span class="cc ${v.status}">${esc(code)}</span><span style="flex:1">${esc(clLabel(code))}<b style="display:block;margin-top:2px;color:${v.status==='pass'?'var(--green)':v.status==='fail'?'var(--red)':'var(--muted)'}">${v.status==='pass'?TL('✓ Pass','✓ ผ่าน'):v.status==='fail'?TL('✕ Fail','✕ ไม่ผ่าน'):'N/A'}${v.note?' — '+esc(v.note):''}</b></span></div>`).join('');
   const eqLabel={present:TL('present','ครบ'),missing:TL('missing','หาย'),damaged:TL('damaged','ชำรุด')};
-  const eq=(i.equipmentSnapshot||[]).map(e=>`<span class="badge ${e.status==='present'?'green':e.status==='missing'?'red':'amber'}">${esc(e.name)}: ${esc(eqLabel[e.status]||e.status)}</span>`).join(' ');
+  const eq=(i.equipmentSnapshot||[]).map(e=>`<span class="badge ${esc(e.status==='present'?'green':e.status==='missing'?'red':'amber')}">${esc(e.name)}: ${esc(eqLabel[e.status]||e.status)}</span>`).join(' ');
   $('inspBody').innerHTML=`
     <div class="inv-head"><div class="t">${esc(i.stationId)}</div><div class="s">${esc(i.stationName||'')} · ${esc(i.site||'')}</div></div>
     <div class="kv">
@@ -934,20 +935,7 @@ function openInsp(id){
   openModal('inspModal');
 }
 
-/* modal helper — จัดการ aria + คืนโฟกัสให้ element เดิมตอนปิด */
-let _lastFocus=null;
-function openModal(id){
-  _lastFocus=document.activeElement;
-  const m=$(id); if(!m) return;
-  m.classList.add('on');
-  const f=m.querySelector('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])');
-  if(f) setTimeout(()=>f.focus(),30);
-}
-function closeModal(el){
-  const m=el?.classList?el:null; if(!m) return;
-  m.classList.remove('on');
-  if(_lastFocus && _lastFocus.focus) _lastFocus.focus();
-}
+/* openModal / closeModal (กัก Tab, Esc, คลิกฉากหลัง, คืนโฟกัส) มาจาก src/shared.js */
 
 /* ===== ALERTS (G1–G4) ===== */
 function getAlerts(){
@@ -1038,7 +1026,7 @@ function renderPlan(){
     <td>${shiftLabel(p.cur.shift)}</td>
     <td style="white-space:nowrap">${fmt(tsDate(s.lastInspectionAt))}</td>
     <td style="white-space:nowrap">${p.due?fmtTime(p.due):'—'}</td>
-    <td><span class="badge ${bc[p.status]}">${esc(planStatusLabel(p.status))}</span></td>
+    <td><span class="badge ${esc(bc[p.status]||'gray')}">${esc(planStatusLabel(p.status))}</span></td>
   </tr>`).join('');
 }
 function exportPlan(){
@@ -1067,20 +1055,6 @@ document.querySelector('.tabs')?.addEventListener('keydown',e=>{
   const next=tabs[(i + (e.key==='ArrowRight'?1:tabs.length-1)) % tabs.length];
   next.focus(); next.click();
 });
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.closest('.modal')));
-// คลิกฉากหลังปิด modal + ปุ่ม Esc (ช่วยผู้ใช้คีย์บอร์ด/screen reader)
-document.querySelectorAll('.modal').forEach(m=>{
-  m.addEventListener('click',e=>{ if(e.target===m) closeModal(m); });
-});
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape') return;
-  const open=document.querySelector('.modal.on'); if(open) closeModal(open);
-});
-// กัน Tab หลุดออกนอก modal ที่เปิดอยู่ (focus trap แบบง่าย)
-document.addEventListener('focusin',e=>{
-  const open=document.querySelector('.modal.on'); if(!open) return;
-  if(!open.contains(e.target)){ const f=open.querySelector('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])'); if(f) f.focus(); }
-});
 $('caseFilter').onchange=renderCases;
 $('caseSite').onchange=renderCases;
 ['histSearch','histSite','histResult'].forEach(id=>$(id).addEventListener('input',renderHistory));
@@ -1100,9 +1074,8 @@ i18n.bind();   // ผูกปุ่ม EN/ไทย + แปล markup คร�
  *    ตอนนี้ตรวจกับ Firestore ซ้ำทุกครั้ง (verifyAdminSession) และล้าง session ถ้าไม่ผ่าน
  *    ถ้าออฟไลน์จะยอมให้ใช้ session เดิมต่อแบบไม่ต่ออายุ                              */
 (async function init(){
-  if(sessionStorage.getItem('fhs_revoked')){
+  if(takeRevoked()){
     // รอบก่อนตรวจแล้วไม่ผ่าน — session ถูกล้างแล้ว โชว์หน้า login พร้อมเหตุผล
-    sessionStorage.removeItem('fhs_revoked');
     const a=$('gateAlert');
     if(a) a.innerHTML=`<div class="alert warn">${esc(TL('Your session has expired or access was revoked — please sign in again','เซสชันหมดอายุหรือสิทธิ์ถูกยกเลิก — กรุณาเข้าสู่ระบบใหม่'))}</div>`;
     return;
@@ -1113,7 +1086,7 @@ i18n.bind();   // ผูกปุ่ม EN/ไทย + แปล markup คร�
   // ระหว่างรอแสดงได้เฉพาะข้อมูลที่อยู่ใน cache ของเครื่องนี้อยู่แล้ว ข้อมูลใหม่รอผลตรวจก่อน
   SESSION_OK = verifyAdminSession(udb).then(v=>{
     if(v){ ADMIN=v; $('adminName').textContent=`${ADMIN.name} · ${ADMIN.role||'admin'}`; return true; }
-    sessionStorage.setItem('fhs_revoked','1'); location.reload(); return false;
+    markRevoked(); location.reload(); return false;
   });
   ADMIN=s; boot();
 })();
