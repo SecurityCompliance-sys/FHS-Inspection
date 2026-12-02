@@ -491,7 +491,7 @@ import { FIREBASE_CONFIG, RULES } from './src/config.js';
 import { esc, cld, thumb, sha256, tsDate, fmt as fmtDate, fmtD as fmtDShared, daysAgo, isoDay,
          store, toast, verifyAdminSession, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker,
          privateDb, wipeLocalData,
-         clearAdminSession, prefersReducedMotion, shiftOf, prevShift, shiftKeyOf, stationShiftStatus, SHIFT_LABEL, fmtTime } from './src/shared.js';
+         clearAdminSession, prefersReducedMotion, shiftOf, prevShift, shiftKeyOf, stationShiftStatus, SHIFT_LABEL, fmtTime as fmtTimeShared, stationExpectedIn } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
 const STALE_CASE_DAYS = RULES.staleCaseDays;   // เคสเปิดค้างเกินกี่วัน = ค้างนาน (G3)
@@ -553,7 +553,8 @@ const i18n = createI18n(mergeDict({
 const t  = (k) => i18n.t(k);
 const TL = (en, th) => i18n.TL(en, th);
 const fmt  = (d) => fmtDate(d, i18n.lang);
-const fmtD = (d) => fmtDShared(d, i18n.lang);   // คงชื่อเดิม fmtD ไว้ให้โค้ดที่เหลือใช้ได้
+const fmtD = (d) => fmtDShared(d, i18n.lang);
+const fmtTime = (d) => fmtTimeShared(d, i18n.lang);   // คงชื่อเดิม fmtD ไว้ให้โค้ดที่เหลือใช้ได้
 /* ป้ายผลการตรวจ / สถานะเคส / สถานะแผน ตามภาษา */
 const resultLabel = (r) => TL({pass:'Pass',needs_repair:'Needs repair',fail:'Fail'}[r] || r,
                              {pass:'ผ่าน',needs_repair:'ต้องแก้ไข',fail:'ไม่ผ่าน'}[r] || r);
@@ -673,12 +674,13 @@ function planInfo(s){
 /** Compliance: สัดส่วนช่อง (สถานี × กะ) ที่ตรวจแล้ว ใน COMPLIANCE_SHIFTS กะที่จบไปแล้วล่าสุด */
 const COMPLIANCE_SHIFTS=14;   // 7 วัน × 2 กะ
 function shiftCompliance(){
-  const keys=[]; let sh=prevShift(shiftOf());
-  for(let k=0;k<COMPLIANCE_SHIFTS;k++){ keys.push(sh.key); sh=prevShift(sh); }
-  const want=new Set(keys), ids=new Set(STATIONS.map(x=>x.id)), done=new Set();
-  INSPECTIONS.forEach(i=>{ const k=shiftKeyOf(i); if(want.has(k)&&ids.has(i.stationId)) done.add(i.stationId+'|'+k); });
-  const slots=STATIONS.length*COMPLIANCE_SHIFTS;
-  return { done:done.size, slots, pct: slots?Math.round(done.size/slots*100):0 };
+  const shifts=[]; let sh=prevShift(shiftOf());
+  for(let k=0;k<COMPLIANCE_SHIFTS;k++){ shifts.push(sh); sh=prevShift(sh); }
+  const done=new Set(INSPECTIONS.map(i=>i.stationId+'|'+shiftKeyOf(i)));
+  let slots=0, hit=0;
+  // นับเฉพาะกะที่สถานีมีอยู่ในระบบแล้ว — สถานีเพิ่มใหม่กลางสัปดาห์ไม่ถูกนับว่าพลาดกะก่อนหน้านั้น
+  for(const st of STATIONS) for(const x of shifts){ if(!stationExpectedIn(st,x)) continue; slots++; if(done.has(st.id+'|'+x.key)) hit++; }
+  return { done:hit, slots, pct: slots?Math.round(hit/slots*100):0 };
 }
 function stationStatus(s){
   const openCase=CASES.some(c=>c.stationId===s.id&&c.status==='investigating');
@@ -701,7 +703,7 @@ function renderDash(){
     <div class="stat s-navy"><div class="bar"></div><div class="lab">${TL('Total stations','สถานีทั้งหมด')}</div><div class="val">${total}</div><div class="sub">${siteCount} ${TL('sites','ไซต์')}</div></div>
     <div class="stat ${compliance>=80?'s-green':compliance>=50?'s-amber':'s-red'}"><div class="bar"></div><div class="lab">${TL('Compliance (7 days · 14 shifts)','Compliance (7 วัน · 14 กะ)')}</div><div class="val">${compliance}%</div><div class="sub">${TL('shifts inspected','กะที่ตรวจแล้ว')} ${comp.done}/${comp.slots}</div></div>
     <div class="stat ${openCases?'s-red':'s-green'}"><div class="bar"></div><div class="lab">🎥 ${TL('Open loss cases','เคสของหายเปิดอยู่')}</div><div class="val">${openCases}</div><div class="sub">${TL('awaiting CCTV review','รอสอบสวน CCTV')}</div></div>
-    <div class="stat ${overdue?'s-amber':'s-green'}"><div class="bar"></div><div class="lab">${TL('Missed last shift','พลาดการตรวจกะก่อน')}</div><div class="val">${overdue}</div><div class="sub">${TL('stations needing attention','สถานีต้องตรวจด่วน')}</div></div>`;
+    <div class="stat ${overdue?'s-amber':'s-green'}"><div class="bar"></div><div class="lab">${TL('Missed last shift or never inspected','พลาดกะก่อน / ยังไม่เคยตรวจ')}</div><div class="val">${overdue}</div><div class="sub">${TL('stations needing attention','สถานีต้องตรวจด่วน')}</div></div>`;
 
   renderMap(); renderIssueChart(); renderRecent();
 }
