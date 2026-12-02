@@ -34,10 +34,18 @@ the page. When adding a page, make sure it is picked up by both scripts (they gl
 
 CI (`.github/workflows/ci.yml`) runs both on every push and PR. Keep it green.
 
-**Service-worker cache:** `sw.js` keeps a versioned cache (`const CACHE = "fhs-vN"`). After editing
-any file listed in its `CORE` array you **must bump the version** (`fhs-vN` → `fhs-vN+1`) or returning
-clients keep the stale copy. Navigations are network-first with a cache fallback, so an online user
-always gets fresh HTML; the cache matters for offline and for the CDN/library URLs.
+**Service worker = app shell, cache-first.** Every page registers `sw.js` (`registerServiceWorker()`
+in `src/shared.js`; `index.html` has its own). HTML and our own files in `CORE` are served from the
+versioned cache (`const CACHE = "fhs-vN"`) so page switches don't wait for the network; HTML and `src/`
+always come from the same cache, so a new page never imports an old module. Third-party CDN files
+(versioned URLs) live in a separate `CDN_CACHE` that survives app updates. Firestore/Cloudinary are
+never cached by the SW.
+
+After editing **any file listed in `CORE`, run `npm run bump-sw`** — it bumps `CACHE` and rewrites the
+`// core-hash:` line. `check.mjs` fails when the hash doesn't match the CORE files, because a forgotten
+bump would leave users on the old version. Safety net: on each navigation the SW fetches the HTML in
+the background; if it differs from the cached copy it re-downloads all CORE files together (all or
+nothing) for the next visit.
 
 ## Shared modules (`src/`)
 
@@ -105,6 +113,16 @@ the BevChain bottle mark on a white tile. All are in the SW `CORE` list.
   code falls back to the unbounded query if the index is missing, so a missing index is slow, not broken.
 - After submit, `patchAfterSubmit()` updates local state and refreshes in the background — don't
   re-fetch everything synchronously.
+- Firestore is opened with `openDb(app)` (persistent IndexedDB cache, multi-tab) on every page — never
+  `getFirestore` + `enableIndexedDbPersistence` (single-tab; a second tab would fail). Page data loads
+  through `cacheFirst(queries, apply, SESSION_OK)`: the last copy on the device renders at once, then
+  `apply` runs again with server data. Back-office pages verify the admin session **in parallel**; server
+  data is only rendered after `SESSION_OK` resolves true, and a failed check sets `fhs_revoked` and
+  reloads to the login gate with a message.
+- Admin loads `inspections`/`cases` only when the 🧹 Data tab needs them (`ensureInsCases()`), never on
+  page open — those collections grow without bound.
+- Leaflet (dashboard) is injected by `loadLeaflet()`; don't put it back as a `<script defer>` — a classic
+  deferred script delays the page's module (and all data loading) until it downloads.
 - `RULES.historyDays` is 42 to keep the dashboard inside the free Firestore read quota.
 - Admin QR codes are generated lazily in ~12 ms chunks per animation frame and pause when the tab is
   hidden — don't build hundreds of QR codes synchronously.

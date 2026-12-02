@@ -10,8 +10,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- เริ่มต่อ Firestore และโหลดโมดูลหลักพร้อมกับ HTML (เดิมรู้ว่าต้องโหลดหลังอ่านสคริปต์ทีละชั้น) -->
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/shared.js">
+<link rel="modulepreload" href="src/i18n.js">
 <link rel="stylesheet" href="src/liquid-nav.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{
   --bg:#E9ECF2;--surface:#FFFFFF;--surface-2:#F4F6FA;--ink:#0F1A2E;--navy:#15234A;--navy-2:#1E2761;
@@ -434,16 +441,17 @@ tr:hover td{background:#F5FAFE}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, serverTimestamp }
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ====== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ====== */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, PAGES, pageUrl } from './src/config.js';
 import { esc, cld, thumb, sha256 as sha256Shared, tsDate as tsDateShared, store, toast,
          verifyAdminSession, readAdminSession, writeAdminSession, clearAdminSession,
-         fmt as fmtShared } from './src/shared.js';
+         fmt as fmtShared, openDb, cacheFirst, registerServiceWorker } from './src/shared.js';
 
-const app=initializeApp(FIREBASE_CONFIG); const db=getFirestore(app);
+const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นข้อมูลทันที
+registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
 const $=id=>document.getElementById(id);
 const sha256=(s)=>sha256Shared(s);
 const tsDate=(v)=>tsDateShared(v);
@@ -531,6 +539,7 @@ function applyLang(){
 function toggleLang(){ LANG=LANG==='th'?'en':'th'; localStorage.setItem('fhs_lang',LANG); applyLang(); }
 
 let STATIONS=[], USERS=[], CAMERAS=[], INSPECTIONS=[], CASES=[], ADMIN=null, editStationId=null, editUserId=null, editCameraId=null;
+let SESSION_OK=Promise.resolve(true);   // ผลตรวจสิทธิ์กับ Firestore (ดู boot ท้ายไฟล์)
 let smSelectedCams=new Set(); // tracked CCTV selection for the station modal (survives site re-scoping)
 
 /* ===== LOGIN GATE ===== */
@@ -567,7 +576,29 @@ function bootApp(){
 }
 
 /* ===== LOAD ===== */
-async function loadAll(){ await Promise.all([loadStations(),loadUsers(),loadCameras(),loadInsCases(),loadRefImages()]); }
+/* โหลดตอนเปิดหน้า: แสดงจาก cache ในเครื่องทันที แล้วแทนด้วยข้อมูลจากเซิร์ฟเวอร์ (หลังยืนยันสิทธิ์)
+ * ประวัติการตรวจ/เคส "ทั้งหมด" ไม่โหลดตรงนี้แล้ว — ใช้แค่ในแท็บ 🧹 ข้อมูล จึงโหลดเมื่อเปิดแท็บนั้น
+ * (เดิมดึงทุกการตรวจตั้งแต่เริ่มใช้ระบบทุกครั้งที่เปิดหน้า ยิ่งใช้นานยิ่งช้า) */
+async function loadAll(){
+  await Promise.all([
+    cacheFirst([collection(db,'stations'),collection(db,'users'),collection(db,'cctvCameras')], ([st,us,cam])=>{
+      STATIONS=st.docs.map(d=>({id:d.id,...d.data()})); renderStations(); QR_DIRTY=true;
+      if($('page-qr').classList.contains('on')){ renderQR(); QR_DIRTY=false; }
+      USERS=us.docs.map(d=>({id:d.id,...d.data()})); renderUsers();
+      CAMERAS=cam.docs.map(d=>({id:d.id,...d.data()})); renderCameras();
+    }, SESSION_OK),
+    SESSION_OK.then(ok=>ok&&loadRefImages()),
+  ]);
+}
+let INS_LOADED=null;
+/** โหลดประวัติการตรวจ+เคสครั้งเดียวเมื่อจำเป็น (แท็บข้อมูล) */
+function ensureInsCases(){
+  if(!INS_LOADED){
+    const p=$('clrPreview'); if(p && !p.textContent.trim()) p.textContent=t('loading')||'…';
+    INS_LOADED=loadInsCases().catch(e=>{ INS_LOADED=null; throw e; });
+  }
+  return INS_LOADED;
+}
 async function loadInsCases(){ const [i,c]=await Promise.all([getDocs(collection(db,'inspections')),getDocs(collection(db,'cases'))]); INSPECTIONS=i.docs.map(d=>({id:d.id,...d.data()})); CASES=c.docs.map(d=>({id:d.id,...d.data()})); }
 async function loadStations(){ const s=await getDocs(collection(db,'stations')); STATIONS=s.docs.map(d=>({id:d.id,...d.data()})); renderStations(); QR_DIRTY=true; if($('page-qr').classList.contains('on')){ renderQR(); QR_DIRTY=false; } }
 let QR_DIRTY=true, QR_JOB=0, QR_RESUME=null;   // QR สร้างเมื่อเปิดแท็บ QR เท่านั้น (500 สถานีเคยทำหน้าค้าง ~5 วินาทีบนมือถือ)
@@ -678,8 +709,9 @@ function previewClr(){
   $('clrPreview').innerHTML=LANG==='en'?`Found <b>${ins.length}</b> inspections${$('clrCases').checked?` and <b>${cs.length}</b> CCTV cases`:''} in range`:`พบ <b>${ins.length}</b> การตรวจ${$('clrCases').checked?` และ <b>${cs.length}</b> เคส CCTV`:''} ในช่วงที่เลือก`;
   $('clrDelBtn').style.display=(ins.length||cs.length)?'inline-flex':'none';
 }
-function setClrRange(start,end){ $('clrFrom').value=toDateInput(start); $('clrTo').value=toDateInput(end); previewClr(); }
+function setClrRange(start,end){ $('clrFrom').value=toDateInput(start); $('clrTo').value=toDateInput(end); ensureInsCases().then(previewClr); }
 async function doClr(){
+  await ensureInsCases();
   const {ins,cs}=clrMatches();
   if(!ins.length&&!cs.length){alert(t('no_data_range'));return;}
   if(!confirm(LANG==='en'?`Permanently delete ${ins.length} inspections${cs.length?` + ${cs.length} cases`:''}?\nCannot be undone`:`ยืนยันลบถาวร ${ins.length} การตรวจ${cs.length?` + ${cs.length} เคส`:''}?\nกู้คืนไม่ได้`))return;
@@ -846,6 +878,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
   t.classList.add('on'); $('page-'+t.dataset.tab).classList.add('on');
+  if(t.dataset.tab==='data') ensureInsCases().catch(()=>{});
   if(t.dataset.tab==='qr' && QR_DIRTY){ renderQR(); QR_DIRTY=false; }
   else if(t.dataset.tab==='qr' && QR_RESUME){ const r=QR_RESUME; QR_RESUME=null; requestAnimationFrame(r); }
 });
@@ -861,12 +894,12 @@ $('cmSave').onclick=saveCamera;
 $('smGps').onclick=()=>{ if(!navigator.geolocation){alert(t('gps_unsupported'));return;} $('smGps').textContent=t('gps_locating'); navigator.geolocation.getCurrentPosition(p=>{$('smLat').value=p.coords.latitude.toFixed(6);$('smLng').value=p.coords.longitude.toFixed(6);$('smGps').textContent=t('gps_saved');},()=>{$('smGps').textContent=t('sm_gps');alert(t('gps_fail'));}); };
 $('selectAll').onclick=()=>{ const cbs=[...document.querySelectorAll('[data-qr]')]; const all=cbs.every(c=>c.checked); cbs.forEach(c=>c.checked=!all); };
 $('printSel').onclick=printSelected;
-$('clrPreviewBtn').onclick=previewClr;
+$('clrPreviewBtn').onclick=()=>ensureInsCases().then(previewClr);
 $('clrDelBtn').onclick=doClr;
-$('clrCases').onchange=()=>{ if($('clrFrom').value||$('clrTo').value)previewClr(); };
+$('clrCases').onchange=()=>{ if($('clrFrom').value||$('clrTo').value)ensureInsCases().then(previewClr); };
 $('clrLastWeek').onclick=()=>{ const m=mondayOf(new Date()); const start=new Date(m); start.setDate(start.getDate()-7); const end=new Date(m); end.setDate(end.getDate()-1); setClrRange(start,end); };
 $('clrThisWeek').onclick=()=>{ setClrRange(mondayOf(new Date()),new Date()); };
-$('clrAll').onclick=()=>{ const times=INSPECTIONS.map(inspTime).filter(Boolean).sort((a,b)=>a-b); if(!times.length){$('clrPreview').innerHTML=t('no_insp_data');return;} setClrRange(times[0],new Date()); };
+$('clrAll').onclick=()=>ensureInsCases().then(()=>{ const times=INSPECTIONS.map(inspTime).filter(Boolean).sort((a,b)=>a-b); if(!times.length){$('clrPreview').innerHTML=t('no_insp_data');return;} setClrRange(times[0],new Date()); });
 $('inspectUrl').onchange=renderQR;
 $('riSave').onclick=saveRefImages;
 $('riB6file').onchange=e=>riUpload('B6',e.target.files[0]);
@@ -881,21 +914,30 @@ applyLang();
 
 /* boot — หลังบ้านเข้าถึงได้เฉพาะ role admin และต้องตรวจกับ Firestore ซ้ำทุกครั้ง
  * (ของเดิมตรวจอยู่แล้วแต่ใช้ sessionStorage ตรง ๆ — ตอนนี้ใช้ helper ร่วมกับหน้าอื่น) */
-(async function(){
+(function(){
   const s=readAdminSession();
   if(!s || !s.id) return;
-  try{
-    const snap=await getDoc(doc(db,'users',s.id));
-    const u=snap.exists()?snap.data():null;
-    if(u && u.role==='admin' && u.active!==false){
-      ADMIN={id:s.id,name:u.name||s.id,role:'admin'};
-      writeAdminSession(ADMIN);
-      bootApp();
-    } else {
+  const check=(async()=>{
+    try{
+      const snap=await getDoc(doc(db,'users',s.id));
+      const u=snap.exists()?snap.data():null;
+      if(u && u.role==='admin' && u.active!==false){
+        ADMIN={id:s.id,name:u.name||s.id,role:'admin'};
+        writeAdminSession(ADMIN); $('adminName').textContent=ADMIN.name;
+        return true;
+      }
       clearAdminSession();   // ไม่ใช่ admin แล้ว/ถูกระงับ → ตัดสิทธิ์ทันที
+      return false;
+    }catch(e){
+      return s.role==='admin';   // ออฟไลน์: ยังต้องเป็น admin ใน session
     }
-  }catch(e){
-    if(s.role==='admin'){ ADMIN=s; bootApp(); }   // ออฟไลน์: ยังต้องเป็น admin ใน session
+  })();
+  if(s.role==='admin'){
+    // เปิดหน้าทันทีด้วยข้อมูลใน cache ของเครื่อง แล้วตรวจสิทธิ์ขนานกัน — ไม่ผ่าน = รีโหลดกลับหน้า login
+    SESSION_OK=check.then(ok=>{ if(!ok) location.reload(); return ok; });
+    ADMIN=s; bootApp();
+  } else {
+    check.then(ok=>{ if(ok) bootApp(); });
   }
 })();
 </script>

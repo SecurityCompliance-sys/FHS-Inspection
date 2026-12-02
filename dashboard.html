@@ -16,9 +16,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<!-- เริ่มต่อ Firestore และโหลดโมดูลหลักพร้อมกับ HTML (เดิมรู้ว่าต้องโหลดหลังอ่านสคริปต์ทีละชั้น) -->
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/shared.js">
+<link rel="modulepreload" href="src/i18n.js">
 <link rel="stylesheet" href="src/liquid-nav.css">
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- xlsx (880KB) โหลดเฉพาะตอนกด Export -->
 <style>
 :root{
@@ -478,13 +483,13 @@ tr:hover td{background:#F5FAFE}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, getDoc, updateDoc, collection, getDocs, serverTimestamp, query, where, orderBy, Timestamp }
+import { doc, getDoc, updateDoc, collection, getDocs, serverTimestamp, query, where, orderBy, Timestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ====== CONFIG — รวมไว้ที่ src/config.js ที่เดียว (เดิมคัดลอกไว้ทุกหน้า) ====== */
 import { FIREBASE_CONFIG, RULES } from './src/config.js';
 import { esc, cld, thumb, sha256, tsDate, fmt as fmtDate, fmtD as fmtDShared, daysAgo, isoDay,
-         store, toast, verifyAdminSession, readAdminSession, writeAdminSession,
+         store, toast, verifyAdminSession, readAdminSession, writeAdminSession, openDb, cacheFirst, registerServiceWorker,
          clearAdminSession, prefersReducedMotion } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
@@ -494,7 +499,8 @@ const HISTORY_DAYS = RULES.historyDays;        // โหลดประวัต
 const HISTORY_MAX_ROWS = RULES.historyMaxRows;
 /* ============================================================ */
 
-const app=initializeApp(FIREBASE_CONFIG); const db=getFirestore(app);
+const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นข้อมูลทันที
+registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
 const $=id=>document.getElementById(id);
 /* esc / sha256 / tsDate / daysAgo / cld / fmt* ย้ายไป src/shared.js แล้ว
  * หมายเหตุสำคัญ: esc() เวอร์ชันใหม่ escape เครื่องหมายคำพูดด้วย (" ') เพราะค่า
@@ -580,6 +586,7 @@ function loadXLSX(){ return XLSX_P ||= new Promise((res,rej)=>{ if(window.XLSX) 
 let ALL_HISTORY=false;
 
 let STATIONS=[],INSPECTIONS=[],CASES=[],CAMERAS=[],USERS=[],ADMIN=null,map=null,markers=[],curCase=null;
+let SESSION_OK=Promise.resolve(true);   // ผลตรวจสิทธิ์กับ Firestore (ดู init ท้ายไฟล์)
 
 /* ===== GATE ===== */
 async function gateLogin(){
@@ -607,16 +614,17 @@ function refreshAll(){ renderDash(); renderCases(); renderHistory(); renderPlan(
 async function loadAll(){
   const since=Timestamp.fromDate(new Date(Date.now()-HISTORY_DAYS*86400000));
   const insQ=ALL_HISTORY?collection(db,'inspections'):query(collection(db,'inspections'),where('createdAt','>=',since),orderBy('createdAt','desc'));
-  const [st,ins,cs,cam,us]=await Promise.all([
-    getDocs(collection(db,'stations')),getDocs(insQ),
-    getDocs(collection(db,'cases')),getDocs(collection(db,'cctvCameras')),getDocs(collection(db,'users'))]);
-  STATIONS=st.docs.map(d=>({id:d.id,...d.data()}));
-  INSPECTIONS=ins.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(tsDate(b.createdAt)?.getTime()||0)-(tsDate(a.createdAt)?.getTime()||0));
-  CASES=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(tsDate(b.reportedMissingAt)?.getTime()||0)-(tsDate(a.reportedMissingAt)?.getTime()||0));
-  CAMERAS=cam.docs.map(d=>({id:d.id,...d.data()}));
-  USERS=us.docs.map(d=>({id:d.id,...d.data()}));
-  populateFilters();
-  refreshAll();
+  // แสดงชุดล่าสุดจาก cache ในเครื่องทันที แล้วแทนด้วยข้อมูลจากเซิร์ฟเวอร์เมื่อมาถึง (หลังยืนยันสิทธิ์แล้ว)
+  await cacheFirst([collection(db,'stations'),insQ,collection(db,'cases'),collection(db,'cctvCameras'),collection(db,'users')],
+    ([st,ins,cs,cam,us])=>{
+      STATIONS=st.docs.map(d=>({id:d.id,...d.data()}));
+      INSPECTIONS=ins.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(tsDate(b.createdAt)?.getTime()||0)-(tsDate(a.createdAt)?.getTime()||0));
+      CASES=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(tsDate(b.reportedMissingAt)?.getTime()||0)-(tsDate(a.reportedMissingAt)?.getTime()||0));
+      CAMERAS=cam.docs.map(d=>({id:d.id,...d.data()}));
+      USERS=us.docs.map(d=>({id:d.id,...d.data()}));
+      populateFilters();
+      refreshAll();
+    }, SESSION_OK);
 }
 
 /** ตัวเลือกใน dropdown — ต้องสร้างใหม่ทุกครั้งที่สลับภาษา (คำว่า "ทุกไซต์" เปลี่ยน) */
@@ -688,9 +696,23 @@ function renderDash(){
 
   renderMap(); renderIssueChart(); renderRecent();
 }
+/* Leaflet โหลดแยกแบบไม่บล็อก — เดิมเป็น <script defer> ซึ่งทำให้สคริปต์หลักของหน้า
+ * (รวมถึงการดึงข้อมูล) ต้องรอไลบรารีแผนที่โหลดเสร็จก่อน */
+const LEAFLET='https://unpkg.com/leaflet@1.9.4/dist/';
+let LEAFLET_P=null;
+function loadLeaflet(){
+  const add=(tag,attrs)=>new Promise((res,rej)=>{ const el=Object.assign(document.createElement(tag),attrs);
+    el.onload=res; el.onerror=()=>rej(new Error('leaflet')); document.head.appendChild(el); });
+  return LEAFLET_P ||= Promise.all([
+    add('link',{rel:'stylesheet',href:LEAFLET+'leaflet.css'}),   // CSS ต้องมาก่อนวาด ไม่งั้นแผนที่เพี้ยนชั่วขณะ
+    add('script',{src:LEAFLET+'leaflet.js'}),
+  ]).then(()=>window.L).catch(e=>{ LEAFLET_P=null; throw e; });
+}
+loadLeaflet().catch(()=>{});   // เริ่มโหลดพร้อมกับข้อมูล
 function renderMap(){
   const geo=STATIONS.filter(s=>s.gps&&s.gps.lat);
   $('mapSub').textContent=`${geo.length}/${STATIONS.length} ${TL('have GPS','มีพิกัด')}`;
+  if(!window.L){ loadLeaflet().then(()=>renderMap()).catch(()=>{}); return; }
   if(!map){ map=L.map('map',{scrollWheelZoom:false}).setView([13.7563,100.5018],11);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map); }
   markers.forEach(m=>map.removeLayer(m)); markers=[];
@@ -1067,15 +1089,22 @@ i18n.bind();   // ผูกปุ่ม EN/ไทย + แปล markup คร�
  *    ตอนนี้ตรวจกับ Firestore ซ้ำทุกครั้ง (verifyAdminSession) และล้าง session ถ้าไม่ผ่าน
  *    ถ้าออฟไลน์จะยอมให้ใช้ session เดิมต่อแบบไม่ต่ออายุ                              */
 (async function init(){
-  const s = readAdminSession();
-  if(!s) return;                       // ยังไม่ล็อกอิน → แสดงหน้า gate ตามปกติ
-  const verified = await verifyAdminSession(db);
-  if(verified){ ADMIN=verified; boot(); }
-  else{
-    // session ใช้ไม่ได้แล้ว — ล้างแล้วโชว์หน้า login พร้อมเหตุผล
+  if(sessionStorage.getItem('fhs_revoked')){
+    // รอบก่อนตรวจแล้วไม่ผ่าน — session ถูกล้างแล้ว โชว์หน้า login พร้อมเหตุผล
+    sessionStorage.removeItem('fhs_revoked');
     const a=$('gateAlert');
     if(a) a.innerHTML=`<div class="alert warn">${esc(TL('Your session has expired or access was revoked — please sign in again','เซสชันหมดอายุหรือสิทธิ์ถูกยกเลิก — กรุณาเข้าสู่ระบบใหม่'))}</div>`;
+    return;
   }
+  const s = readAdminSession();
+  if(!s) return;                       // ยังไม่ล็อกอิน → แสดงหน้า gate ตามปกติ
+  // ตรวจสิทธิ์ขนานกับการโหลดข้อมูล (เดิมต้องรอตรวจเสร็จก่อนจึงเริ่มโหลด = ช้าไป 1 รอบเน็ต)
+  // ระหว่างรอแสดงได้เฉพาะข้อมูลที่อยู่ใน cache ของเครื่องนี้อยู่แล้ว ข้อมูลใหม่รอผลตรวจก่อน
+  SESSION_OK = verifyAdminSession(db).then(v=>{
+    if(v){ ADMIN=v; $('adminName').textContent=`${ADMIN.name} · ${ADMIN.role||'admin'}`; return true; }
+    sessionStorage.setItem('fhs_revoked','1'); location.reload(); return false;
+  });
+  ADMIN=s; boot();
 })();
 </script>
 <script type="module" src="src/liquid-nav.js"></script>

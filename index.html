@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- โหลด Firebase + โมดูลกลางคู่ขนานกับ HTML (เดิมเริ่มหลัง parse เสร็จ) -->
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <link rel="modulepreload" href="./src/config.js">
@@ -527,14 +528,14 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, enableIndexedDbPersistence, Timestamp, getDocs, query, where, orderBy, limit }
+import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, Timestamp, getDocs, getDocsFromCache, query, where, orderBy, limit }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ============== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ==============
  * เดิมค่าตั้งต้นถูกคัดลอกไว้ในทุกหน้า (index/admin/dashboard/report) ทำให้
  * หมุนคีย์หรือแก้ค่าครั้งหนึ่งต้องไล่แก้ 4 ที่ ตอนนี้แก้ที่ src/config.js ที่เดียว */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, EXAMPLE_CAPTIONS, isPlaceholder } from './src/config.js';
-import { esc, cld, thumb, sha256, haversine, toast, store, tsDate, prefersReducedMotion } from './src/shared.js';
+import { esc, cld, thumb, sha256, haversine, toast, store, tsDate, prefersReducedMotion, openDb } from './src/shared.js';
 
 const GPS_WARN_METERS = RULES.gpsWarnMeters;        // รัศมีที่ยอมให้บันทึกผล (A5)
 const PRESSURE_MIN = RULES.pressureMin, PRESSURE_MAX = RULES.pressureMax;  // ช่วงแรงดันปกติ (I7)
@@ -542,8 +543,9 @@ const MAX_LOGIN_FAILS = RULES.maxLoginFails, LOCK_MINUTES = RULES.lockMinutes; /
 /* ==================================================== */
 
 const app = initializeApp(FIREBASE_CONFIG);
-const db = getFirestore(app);
-enableIndexedDbPersistence(db).catch(()=>{}); // offline (A7)
+// offline (A7): cache ลง IndexedDB ใช้ร่วมกันได้หลายแท็บ งานที่บันทึกตอนออฟไลน์เข้าคิวแล้วส่งเมื่อมีเน็ต
+// (เดิม enableIndexedDbPersistence ล็อกแท็บเดียว — เปิด Dashboard ในแท็บอื่นพร้อมกันจะชนกัน)
+const db = openDb(app);
 
 /* ---------- checklist definition (B1–B13) ---------- */
 const CHECKLIST = [
@@ -1305,28 +1307,45 @@ async function loadData(force){
   if(DATA.loading) return DATA.loading;
   if(DATA.loaded && !force) return;
   DATA.loading=(async()=>{
-    try{
-      const site=CURRENT_USER.site;
-      const jobs=[
-        getDocs(site?query(collection(db,'stations'),where('site','==',site)):collection(db,'stations')),
-        loadMyHistory(),
-        getDocs(query(collection(db,'stations'),where('assignedTo','==',CURRENT_USER.id)))
-      ];
-      const [st,ins,asg]=await Promise.all(jobs);
+    const site=CURRENT_USER.site;
+    const stQ=site?query(collection(db,'stations'),where('site','==',site)):collection(db,'stations');
+    const asgQ=query(collection(db,'stations'),where('assignedTo','==',CURRENT_USER.id));
+    const apply=([st,ins,asg])=>{
       const map=new Map();
       [...st.docs,...asg.docs].forEach(d=>map.set(d.id,{id:d.id,...d.data()}));
       DATA.stations=[...map.values()];
       DATA.ins=ins.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(insTime(b)||0)-(insTime(a)||0));
       DATA.loaded=true; DATA.err=false;
+    };
+    const server=Promise.all([getDocs(stQ),loadMyHistory(),getDocs(asgQ)]);
+    server.catch(()=>{});
+    try{
+      // เปิดแอปครั้งถัดไป: แสดงงาน/ประวัติชุดล่าสุดจาก cache ในเครื่องทันที แล้วอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง
+      if(!DATA.loaded){
+        try{
+          const cached=await Promise.all([getDocsFromCache(stQ),getDocsFromCache(myHistoryQuery()),getDocsFromCache(asgQ)]);
+          if(cached.some(c=>!c.empty)){
+            apply(cached);
+            server.then(r=>{ apply(r); refreshCurrentTab(); }).catch(e=>console.error('load',e));
+            return;
+          }
+        }catch(e){ /* ไม่มี cache ในเครื่อง */ }
+      }
+      apply(await server);
     }catch(e){ console.error('load',e); DATA.err=true; }
     finally{ DATA.loading=null; }
   })();
   return DATA.loading;
 }
+/** วาดแท็บที่เปิดอยู่ใหม่ (เมื่อข้อมูลจากเซิร์ฟเวอร์มาถึงหลังแสดงจาก cache ไปแล้ว) */
+function refreshCurrentTab(){
+  if(curTab!=='scan' && RENDER[curTab] && $(SCREEN[curTab])?.classList.contains('on')) RENDER[curTab]();
+}
 const HIST_LIMIT=150;   // ประวัติของผู้ตรวจ: โหลดล่าสุดไม่เกินเท่านี้ (ลดการอ่าน Firestore)
+const myHistoryQuery=()=>query(collection(db,'inspections'),where('inspectorId','==',CURRENT_USER.id),orderBy('createdAt','desc'),limit(HIST_LIMIT));
 async function loadMyHistory(){
   const col=collection(db,'inspections'), me=where('inspectorId','==',CURRENT_USER.id);
-  try{ return await getDocs(query(col,me,orderBy('createdAt','desc'),limit(HIST_LIMIT))); }
+  try{ return await getDocs(myHistoryQuery()); }
   catch(e){
     // ยังไม่ได้สร้าง composite index (inspectorId ↑, createdAt ↓) → ใช้แบบเดิมไปก่อน ลิงก์สร้าง index อยู่ใน e.message
     console.warn('FHS: สร้าง Firestore index เพื่อให้โหลดเร็วขึ้น →', e && e.message);

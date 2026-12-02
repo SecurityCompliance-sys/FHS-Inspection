@@ -22,6 +22,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
+import { coreHash, HASH_RE } from "./sw-hash.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
@@ -228,6 +229,12 @@ if (exists("sw.js")) {
     }
     pass(`sw.js: ตรวจ CORE ${urls.length} รายการ`);
   }
+
+  // แอปเสิร์ฟ HTML/src แบบ cache-first → ไฟล์ใน CORE เปลี่ยนแล้วลืม bump = ผู้ใช้ค้างเวอร์ชันเก่า
+  const want = coreHash(ROOT, sw);
+  const have = sw.match(HASH_RE)?.[1];
+  if (have !== want) fail(`sw.js: ไฟล์ใน CORE เปลี่ยนแต่ยังไม่ bump (core-hash ${have || "ไม่มี"} ≠ ${want}) → รัน npm run bump-sw`);
+  else pass(`sw.js: core-hash ${want} ตรงกับไฟล์ใน CORE`);
 }
 
 /* ── 5+6. ตรวจ HTML ทั่วไป ────────────────────────────────────────────────── */

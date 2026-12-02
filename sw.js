@@ -1,15 +1,24 @@
 /* ============================================================================
- * FHS Inspection — Service Worker (PWA / offline)
+ * FHS Inspection — Service Worker (PWA / offline / fast page switches)
  * ----------------------------------------------------------------------------
- * ⚠️ ทุกครั้งที่แก้ไฟล์ .html ที่อยู่ใน CORE ต้อง bump CACHE (v8 → v9 → …)
- *    ไม่งั้นเครื่องที่เคยเปิดแล้วจะยังได้ไฟล์เก่าจาก cache
+ * กลยุทธ์ (Dec 2026, v2.2): "app shell" แบบ cache-first
+ *   • หน้า .html และไฟล์ของเราเอง (src/*, รูป, manifest) เสิร์ฟจาก cache ทันที
+ *     → สลับหน้า/เปิดเมนูไม่ต้องรอเน็ต แล้วค่อยเช็กของใหม่เบื้องหลัง
+ *   • ไฟล์ CDN (เวอร์ชันตายตัว) อยู่ใน CDN_CACHE แยก ไม่ถูกล้างตอนอัปเดตแอป
+ *     (เดิมทุกครั้งที่ bump เวอร์ชัน ฟอนต์ไทย/Leaflet/QR ต้องโหลดใหม่หมด)
+ *   • Firestore / Cloudinary ต่อเน็ตตรงเสมอ (ข้อมูลจริงไม่ผ่าน SW)
  *
- * ประวัติ: ไฟล์นี้เคยถอยหลังจาก fhs-v6 กลับไปเป็น fhs-v3 (ตอนอัปโหลดทับ repo)
- * ทำให้หายไปทั้งการ precache หน้าอื่น ๆ, การกัน SDK firebase ถูก cache ผิด
- * และการรองรับลิงก์ลึก (?station=…) ตอนออฟไลน์ — เวอร์ชันนี้กู้กลับมาแล้ว
+ * อัปเดตแอป: แก้ไฟล์ใน CORE → รัน `npm run bump-sw` (เพิ่มเลข CACHE + core-hash)
+ *   scripts/check.mjs จะ fail ถ้าไฟล์ใน CORE เปลี่ยนแต่ core-hash ไม่ตรง
+ *   เครื่องผู้ใช้จะติดตั้ง SW ใหม่เบื้องหลัง แล้วได้เวอร์ชันใหม่ตั้งแต่การเปิดหน้าครั้งถัดไป
+ *   (HTML กับ src มาจาก cache ชุดเดียวกันเสมอ → ไม่มีหน้าใหม่ที่ไป import ไฟล์เก่า)
+ * ตาข่ายกันลืม bump: ทุกครั้งที่เปิดหน้า SW จะโหลด HTML จากเน็ตเบื้องหลังมาเทียบ
+ *   ถ้าต่างจากที่ cache ไว้ จะดึงไฟล์ของเราใน CORE ใหม่ทั้งชุดพร้อมกัน
  * ==========================================================================*/
 
-const CACHE = "fhs-v13";
+const CACHE = "fhs-v17";
+const CDN_CACHE = "fhs-cdn-v1";       // URL ของ CDN มีเลขเวอร์ชันในตัว → เก็บข้ามการอัปเดตได้
+// core-hash: f2558163d264 (scripts/check.mjs ตรวจว่าตรงกับไฟล์ใน CORE; แก้ด้วย `npm run bump-sw`)
 
 const CORE = [
   // หน้าเว็บทั้งหมด
@@ -42,6 +51,10 @@ const CORE = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js",
 ];
 
+const isRemote = (u) => /^https?:/.test(u);
+const SHELL = CORE.filter((u) => !isRemote(u));   // ไฟล์ของเราเอง
+const CDN_CORE = CORE.filter(isRemote);
+
 /* host ที่ต้องต่อเน็ตเสมอ ห้าม cache
  * จับจาก "hostname" เท่านั้น — ถ้าใช้ substring จะไปโดนไฟล์
  * firebase-firestore.js บน gstatic ด้วย แล้วโหลดออฟไลน์พัง (บั๊กที่เคยเจอ) */
@@ -56,11 +69,15 @@ const isSameOrigin = (url) => url.origin === self.location.origin;
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      // add() ทีละไฟล์ ไม่ใช้ addAll() เพราะ addAll เป็น all-or-nothing:
-      // ถ้า CDN ตัวใดตัวหนึ่งล่ม การ precache ทั้งชุดจะล้มเหลวทั้งหมด
-      Promise.all(CORE.map((u) => cache.add(new Request(u, { cache: "reload" })).catch(() => {})))
-    )
+    (async () => {
+      const shell = await caches.open(CACHE);
+      const cdn = await caches.open(CDN_CACHE);
+      await Promise.all([
+        ...SHELL.map((u) => shell.add(new Request(u, { cache: "reload" })).catch(() => {})),
+        // CDN: โหลดเฉพาะที่ยังไม่มี (มีแล้วไม่ต้องโหลดซ้ำทุกเวอร์ชัน)
+        ...CDN_CORE.map(async (u) => { if (!(await cdn.match(u))) await cdn.add(u).catch(() => {}); }),
+      ]);
+    })()
   );
 });
 
@@ -68,8 +85,9 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
+      const keep = [CACHE, CDN_CACHE];
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => !keep.includes(k)).map((k) => caches.delete(k)));
       if (self.registration.navigationPreload) {
         await self.registration.navigationPreload.enable().catch(() => {});
       }
@@ -84,6 +102,30 @@ self.addEventListener("message", (event) => {
   if (event.data === "VERSION") event.source?.postMessage({ type: "VERSION", cache: CACHE });
 });
 
+/** key ของหน้าใน cache: ตัด ?query ออก และ "/" → index.html */
+function pageKey(url) {
+  const u = new URL(url);
+  const p = u.pathname.endsWith("/") ? u.pathname + "index.html" : u.pathname;
+  return u.origin + p;
+}
+
+/** โหลด HTML จากเน็ตเบื้องหลัง ถ้าต่างจากที่ cache ไว้ → refresh ไฟล์ของเราทั้งชุดพร้อมกัน */
+async function revalidateShell(key, cached, netP) {
+  try {
+    const fresh = await netP;
+    if (!fresh || !fresh.ok || fresh.type !== "basic") return;
+    const [a, b] = await Promise.all([cached.text(), fresh.clone().text()]);
+    if (a === b) return;
+    const got = await Promise.all(
+      SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => (r.ok ? [u, r] : null)).catch(() => null))
+    );
+    if (got.some((x) => !x)) return;                    // ได้ไม่ครบ → ไม่แตะ cache (กัน HTML ใหม่คู่กับ src เก่า)
+    const cache = await caches.open(CACHE);
+    await Promise.all(got.map(([u, r]) => cache.put(u, r)));
+    await cache.put(key, fresh);
+  } catch { /* เน็ตไม่มี/ช้า — ใช้ของเดิมต่อ */ }
+}
+
 /* -------------------------------------------------------------------- fetch */
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -93,28 +135,29 @@ self.addEventListener("fetch", (event) => {
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
   if (API_HOSTS.test(url.hostname)) return;               // Firestore/Cloudinary ต่อตรงเสมอ
 
-  /* ---- 1. การเปิดหน้าเว็บ (navigation) ----
-   * network-first: ได้ไฟล์ใหม่เสมอเมื่อออนไลน์
-   * ออฟไลน์: ใช้ cache ของ "หน้านั้น" (ignoreSearch เพื่อรองรับ ?station=…)
-   *          ถ้าไม่มีจริง ๆ จึงถอยไป index.html แล้วค่อย 404.html */
-  if (req.mode === "navigate") {
+  /* ---- 1. การเปิดหน้าเว็บ (navigation) → cache-first + เช็กของใหม่เบื้องหลัง ----
+   * ยังไม่เคยมีใน cache: ใช้เน็ต; ออฟไลน์และไม่มี cache: index.html หรือ 404.html */
+  if (req.mode === "navigate" && isSameOrigin(url)) {
+    const key = pageKey(req.url);
+    const netP = (async () => (await event.preloadResponse) || fetch(req))();
+    netP.catch(() => {});                                 // กัน unhandled rejection ตอนออฟไลน์
     event.respondWith(
       (async () => {
+        const cached = await caches.match(key, { cacheName: CACHE });
+        if (cached) {
+          event.waitUntil(revalidateShell(key, cached.clone(), netP));   // clone ก่อน — ตัวจริงถูกส่งให้หน้าเว็บอ่าน
+          return cached;
+        }
         try {
-          const preload = await event.preloadResponse;
-          if (preload) return preload;
-          const fresh = await fetch(req);
-          if (fresh && fresh.ok) {
+          const fresh = await netP;
+          if (fresh && fresh.ok && fresh.type === "basic") {
             const copy = fresh.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+            event.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {}));
           }
           return fresh;
         } catch {
-          const hit = await caches.match(req, { ignoreSearch: true });
-          if (hit) return hit;
-          const idx = await caches.match("index.html", { ignoreSearch: true });
-          const notFound = await caches.match("404.html");
-          // หน้าที่ขอมาถ้าไม่ใช่ index ให้ตอบ 404 ที่เราเตรียมไว้ (ซื่อตรงกว่า)
+          const idx = await caches.match(pageKey(new URL("index.html", self.registration.scope)));
+          const notFound = await caches.match(pageKey(new URL("404.html", self.registration.scope)));
           if (idx && /(^|\/)(index\.html)?$/.test(url.pathname)) return idx;
           return notFound || idx || Response.error();
         }
@@ -123,39 +166,39 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* ---- 2. ไฟล์จาก CDN (เวอร์ชันตายตัว) → cache-first ---- */
+  /* ---- 2. ไฟล์จาก CDN (เวอร์ชันตายตัว) → cache-first, เก็บใน CDN_CACHE ---- */
   if (!isSameOrigin(url) && CDN_HOSTS.test(url.hostname)) {
     event.respondWith(
       (async () => {
         const hit = await caches.match(req);
         if (hit) return hit;
-        try {
-          const res = await fetch(req);
-          if (res && (res.status === 200 || res.type === "opaque")) {
-            caches.open(CACHE).then((c) => c.put(req, res.clone())).catch(() => {});
-          }
-          return res;
-        } catch {
-          return hit || Response.error();
+        const res = await fetch(req);
+        if (res && (res.status === 200 || res.type === "opaque")) {
+          const copy = res.clone();
+          event.waitUntil(caches.open(CDN_CACHE).then((c) => c.put(req, copy)).catch(() => {}));
         }
+        return res;
       })()
     );
     return;
   }
 
-  /* ---- 3. ไฟล์ของเราเอง (js/css/รูป) → network-first, cache สำรอง ---- */
+  /* ---- 3. ไฟล์ของเราเอง (js/css/รูป) → cache-first จากชุดเดียวกับ HTML ---- */
   if (isSameOrigin(url)) {
     event.respondWith(
       (async () => {
+        const hit = await caches.match(req, { cacheName: CACHE });
+        if (hit) return hit;
         try {
           const res = await fetch(req);
           if (res && res.status === 200 && res.type === "basic") {
-            caches.open(CACHE).then((c) => c.put(req, res.clone())).catch(() => {});
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}));
           }
           return res;
         } catch {
-          const hit = await caches.match(req, { ignoreSearch: true });
-          return hit || Response.error();
+          const any = await caches.match(req, { ignoreSearch: true });
+          return any || Response.error();
         }
       })()
     );

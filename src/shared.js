@@ -5,7 +5,8 @@
  * รวมมาไว้ที่เดียวเพื่อให้แก้บั๊กครั้งเดียวมีผลทั้งระบบ
  * ==========================================================================*/
 
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, getDocs, getDocsFromCache, getFirestore, initializeFirestore,
+         persistentLocalCache, persistentMultipleTabManager } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------------------------------------------------------------------------
  * 1) esc — escape สำหรับ HTML ทั้ง text node และ attribute
@@ -266,3 +267,50 @@ export const isOnline = () => navigator.onLine !== false;
 
 /** ปี พ.ศ. สำหรับเอกสารไทย (2026 → 2569) */
 export const thaiYear = (d = new Date()) => d.getFullYear() + 543;
+
+/* ---------------------------------------------------------------------------
+ * 12) Firestore + cache ในเครื่อง — เปิดหน้า/สลับเมนูแล้วเห็นข้อมูลทันที
+ *
+ * openDb(app): Firestore ที่เก็บ cache ลง IndexedDB และใช้ร่วมกันได้หลายแท็บ
+ *   (แทน enableIndexedDbPersistence เดิมที่ล็อกได้แท็บเดียว — เปิดหน้าตรวจกับ
+ *   Dashboard พร้อมกันจะชนกัน) ถ้าเครื่อง/เบราว์เซอร์ไม่รองรับ IndexedDB
+ *   (บาง in-app browser, private mode) Firestore จะถอยไปใช้ cache ในหน่วยความจำเอง
+ *   งานที่บันทึกตอนออฟไลน์ยังเข้าคิวและส่งเมื่อกลับมาออนไลน์เหมือนเดิม
+ * -------------------------------------------------------------------------*/
+export function openDb(app) {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    });
+  } catch {
+    return getFirestore(app);
+  }
+}
+
+/* cacheFirst(queries, apply, gate)
+ *   1. เริ่มดึงจากเซิร์ฟเวอร์ทันที (ขนานกัน)
+ *   2. ระหว่างรอ: อ่านชุดล่าสุดจาก cache ในเครื่อง → apply(snaps, true) ถ้ามีข้อมูล
+ *   3. เซิร์ฟเวอร์ตอบ + gate ผ่าน (เช่น ตรวจสิทธิ์ผู้ใช้เสร็จ) → apply(snaps, false)
+ * gate: Promise<boolean> — ข้อมูลใหม่จากเซิร์ฟเวอร์จะแสดงหลังยืนยันสิทธิ์แล้วเท่านั้น
+ *   (ข้อมูลจาก cache คือข้อมูลที่เครื่องนี้มีอยู่แล้ว จึงแสดงก่อนได้)
+ * คืนค่า true ถ้าได้ข้อมูลจากเซิร์ฟเวอร์, โยน error ถ้าเซิร์ฟเวอร์ล้มเหลว */
+export async function cacheFirst(queries, apply, gate = Promise.resolve(true)) {
+  const fresh = Promise.all(queries.map((q) => getDocs(q)));
+  fresh.catch(() => {});                       // กัน unhandled rejection ระหว่างแสดง cache
+  try {
+    const cached = await Promise.all(queries.map((q) => getDocsFromCache(q)));
+    if (cached.some((snap) => !snap.empty)) apply(cached, true);
+  } catch { /* ไม่มี cache ในเครื่อง — รอเซิร์ฟเวอร์อย่างเดียว */ }
+  if (!(await gate)) return false;
+  apply(await fresh, false);
+  return true;
+}
+
+/* registerServiceWorker(): ทุกหน้าต้องลงทะเบียน SW เอง — เดิมมีแค่หน้าตรวจ (index.html)
+ * คนที่ใช้แต่ Dashboard/รายงาน/Admin จึงไม่เคยได้ cache เลย ทุกครั้งที่เปิดหน้าต้องโหลดใหม่หมด */
+export function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  const go = () => navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (document.readyState === "complete") go();
+  else window.addEventListener("load", go, { once: true });
+}
