@@ -330,7 +330,7 @@ import { doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } fr
 
 /* ===== CONFIG — รวมไว้ที่ src/config.js ที่เดียว (อย่าก็อปค่ามาวางซ้ำ) ===== */
 import { FIREBASE_CONFIG, EMAILJS, SITE_RECIPIENTS, isPlaceholder, parseRecipients, PAGES, pageUrl } from './src/config.js';
-import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, readAdminSession, writeAdminSession, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
+import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
          clearAdminSession, verifyAdminSession } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
@@ -379,12 +379,9 @@ async function gateLogin(){
   if(!id||!pw){a.innerHTML='<div class="alert err">'+esc(t('err_fill'))+'</div>';return;}
   const btn=$('gBtn');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap=await getDoc(doc(udb,'users',id)); if(!snap.exists())throw new Error(t('err_nouser'));
-    const u=snap.data();
-    if(!['admin','viewer'].includes(u.role))throw new Error(t('err_noaccess'));
-    if(u.active===false)throw new Error(t('err_disabled'));
-    if((await sha256((u.salt||'')+pw))!==u.passwordHash)throw new Error(t('err_wrongpw'));
-    ADMIN={id,name:u.name||id,role:u.role};
+    // signIn: ระงับ/ล็อกชั่วคราว/รหัสผิดเกินกำหนด/role — เหมือนกันทุกหน้า
+    const u=await signIn(udb,id,pw,ADMIN_ROLES,TL);
+    ADMIN={id:u.id,name:u.name,role:u.role};
     writeAdminSession(ADMIN);
     boot();
   }catch(e){a.innerHTML='<div class="alert err">'+esc(e.message)+'</div>';}
@@ -646,7 +643,11 @@ async function runAutoSend(params){
     const dry = params.get('dryrun')==='1' || params.get('dryrun')==='true';
     const to  = (params.get('notify')||'').trim();
     set('running','init week='+off);
-    ADMIN={ id:'autosend', name:TL('Auto weekly','รายงานอัตโนมัติ'), role:'admin' };
+    // ต้องมีผู้ใช้ที่ล็อกอินจริงและผ่านการตรวจสิทธิ์กับ Firestore — เดิมโหมดนี้ข้ามหน้า login
+    // ทำให้ใครก็เปิด ?autosend=1&dryrun=1 แล้วเห็นรายงานเต็มได้ (scripts/send-weekly.mjs ล็อกอินด้วยบัญชีบอทก่อน)
+    const v = readAdminSession() ? await verifyAdminSession(udb) : null;
+    if(!v){ set('failure','not-signed-in — autosend needs a signed-in admin/viewer session (FHS_BOT_ID / FHS_BOT_PASSWORD)'); return; }
+    ADMIN=v;
     $('gate').style.display='none';
     $('period').value=String(off);
 
@@ -671,7 +672,9 @@ async function runAutoSend(params){
     const {ok,fail,errors}=await dispatchEmails(off, jobs, { dryrun:dry });
 
     // แจ้งผลกลับ GitHub Actions — ถ้าแจ้งไม่สำเร็จ ห้ามกระทบผลการส่งหลัก
-    if(to && !dry){
+    // ส่งได้เฉพาะโดเมนเดียวกับผู้รับรายงานที่ตั้งไว้ใน config — กันการใช้ระบบส่งอีเมลไปที่อยู่ภายนอก
+    if(to && !notifyAllowed(to)){ console.warn('[auto][notify] skipped — domain not in SITE_RECIPIENTS'); }
+    else if(to && !dry){
       const r=weekRange(off), period=fmtDL(r.start)+' – '+fmtDL(new Date(r.end-1));
       const stamp=new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});
       const verdict = fail===0 ? TL('Success','สำเร็จ') : (ok===0 ? TL('All failed','ล้มเหลวทั้งหมด') : TL('Partially sent','ส่งได้บางส่วน'));
@@ -691,6 +694,13 @@ async function runAutoSend(params){
     set('failure', ((e&&e.message)?e.message:String(e)).slice(0,300));
     console.error('[auto][fatal]',e);
   }
+}
+
+/** อีเมลแจ้งผลต้องอยู่ในโดเมนเดียวกับผู้รับรายงานใน SITE_RECIPIENTS */
+function notifyAllowed(addr){
+  const domains=new Set(Object.values(SITE_RECIPIENTS).flatMap(v=>parseRecipients(v)).map(a=>String(a).split('@')[1]?.toLowerCase()).filter(Boolean));
+  const d=String(addr).split('@')[1]?.toLowerCase();
+  return !!d && domains.has(d);
 }
 
 /* ---- บูต ----

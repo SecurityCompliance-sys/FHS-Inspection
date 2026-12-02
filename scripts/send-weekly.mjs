@@ -11,6 +11,11 @@
  *   FHS_NOTIFY_TO   อีเมลผู้รับข้อความสรุปผลการรัน (ไม่ใส่ = ไม่ส่ง)
  *   FHS_DRYRUN      '1' = ไม่ยิง EmailJS จริง แค่ log (ใช้ทดสอบ)
  *   FHS_RETRIES     จำนวนรอบที่ลองใหม่เมื่อล้มเหลว (ค่าเริ่มต้น 1 = ลองทั้งหมด 2 รอบ)
+ *   FHS_BOT_ID      รหัสพนักงานของบัญชีบอท (role viewer พอ) — ต้องมี
+ *   FHS_BOT_PASSWORD รหัสผ่านบัญชีบอท — ต้องมี (เก็บเป็น GitHub secret)
+ *
+ * โหมด autosend ไม่ข้ามหน้า login แล้ว: สคริปต์ล็อกอินผ่านหน้าเว็บด้วยบัญชีบอทก่อน
+ * แล้วจึงเปิด ?autosend=1 ในแท็บเดียวกัน (session อยู่ใน sessionStorage ของแท็บนั้น)
  *
  * exit code
  *   0 = success (ส่งครบทุกฉบับ)
@@ -32,6 +37,8 @@ const CFG = {
   notifyTo: (process.env.FHS_NOTIFY_TO || "").trim(),
   dryrun: process.env.FHS_DRYRUN === "1" || process.env.FHS_DRYRUN === "true",
   retries: Math.max(0, parseInt(process.env.FHS_RETRIES ?? "1", 10)),
+  botId: (process.env.FHS_BOT_ID || "").trim().toUpperCase(),
+  botPassword: process.env.FHS_BOT_PASSWORD || "",
   // เวลาสูงสุดที่รอให้หน้าเว็บส่งอีเมลเสร็จ (นาที) — เกินกว่านี้ถือว่า timeout
   overallTimeoutMs: Math.max(1, parseInt(process.env.FHS_TIMEOUT_MIN ?? "6", 10)) * 60_000,
 };
@@ -84,6 +91,24 @@ async function attempt(url, attemptNo) {
     page.on("pageerror", (e) => log("  pageerror:", e.message));
     page.on("requestfailed", (r) => log("  requestfailed:", r.url().slice(0, 120), r.failure()?.errorText || ""));
 
+    // 1) ล็อกอินด้วยบัญชีบอทผ่านหน้า login จริง (ใช้ signIn เดียวกับคน — มีล็อกเมื่อรหัสผิด)
+    await page.goto(CFG.reportUrl, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    await page.fill("#gId", CFG.botId);
+    await page.fill("#gPw", CFG.botPassword);
+    await page.click("#gBtn");
+    await page.waitForFunction(() => {
+      const g = document.getElementById("gate");
+      const a = document.getElementById("gateAlert");
+      return (g && getComputedStyle(g).display === "none") || (a && a.textContent.trim());
+    }, null, { timeout: 60_000 });
+    const loginErr = await page.evaluate(() => {
+      const g = document.getElementById("gate");
+      return g && getComputedStyle(g).display !== "none" ? (document.getElementById("gateAlert")?.textContent || "").trim() : "";
+    });
+    if (loginErr) throw new Error(`ล็อกอินบัญชีบอทไม่สำเร็จ: ${loginErr}`);
+    log("  signed in as bot");
+
+    // 2) เปิดโหมด autosend ในแท็บเดียวกัน
     // networkidle ไม่เหมาะกับหน้าที่มี connection ค้าง (Firestore long-poll)
     // → ใช้ domcontentloaded แล้ว poll สถานะเอง
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
@@ -152,6 +177,12 @@ try {
   process.exit(1);
 }
 
+if (!CFG.botId || !CFG.botPassword) {
+  log("fatal: ยังไม่ได้ตั้ง FHS_BOT_ID / FHS_BOT_PASSWORD (GitHub secrets) — โหมด autosend ต้องล็อกอินด้วยบัญชีบอท");
+  gh("error", "ตั้ง secrets FHS_BOT_ID และ FHS_BOT_PASSWORD ก่อน (บัญชี role viewer ที่สร้างในหน้า Admin)");
+  flushLog();
+  process.exit(1);
+}
 log(`FHS weekly report — week=${CFG.week}${CFG.dryrun ? " (DRYRUN)" : ""}`);
 if (CFG.dryrun) log("โหมดทดสอบ: จะไม่มีการส่งอีเมลจริง");
 

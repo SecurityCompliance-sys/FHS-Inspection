@@ -92,6 +92,10 @@ jobs:
 
       - name: Run auto-send
         id: run
+        # รหัสบัญชีบอทให้เฉพาะขั้นนี้ (ไม่ให้ขั้นติดตั้ง dependency เห็น) — ตั้งใน Settings → Secrets → Actions
+        env:
+          FHS_BOT_ID: ${{ secrets.FHS_BOT_ID }}
+          FHS_BOT_PASSWORD: ${{ secrets.FHS_BOT_PASSWORD }}
         run: node scripts/send-weekly.mjs
 
       - name: Upload debug artifacts

@@ -489,7 +489,7 @@ import { doc, getDoc, updateDoc as fsUpdateDoc, collection, getDocs, serverTimes
 /* ====== CONFIG — รวมไว้ที่ src/config.js ที่เดียว (เดิมคัดลอกไว้ทุกหน้า) ====== */
 import { FIREBASE_CONFIG, RULES } from './src/config.js';
 import { esc, cld, thumb, sha256, tsDate, fmt as fmtDate, fmtD as fmtDShared, daysAgo, isoDay,
-         store, toast, verifyAdminSession, readAdminSession, writeAdminSession, openDb, cacheFirst, registerServiceWorker,
+         store, toast, verifyAdminSession, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker,
          privateDb, wipeLocalData,
          clearAdminSession, prefersReducedMotion } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
@@ -590,7 +590,11 @@ let ALL_HISTORY=false;
 let STATIONS=[],INSPECTIONS=[],CASES=[],CAMERAS=[],ADMIN=null,map=null,markers=[],curCase=null;
 let SESSION_OK=Promise.resolve(true);   // ผลตรวจสิทธิ์กับ Firestore (ดู init ท้ายไฟล์)
 /** ทุกการแก้ข้อมูลรอผลตรวจสิทธิ์ก่อน — หน้าเปิดจาก cache ได้ทันที แต่บัญชีที่ถูกถอดสิทธิ์เขียนอะไรไม่ได้ */
-const updateDoc=async(...a)=>{ if(!(await SESSION_OK)) throw new Error(TL('Your access could not be verified','ยืนยันสิทธิ์ไม่สำเร็จ')); return fsUpdateDoc(...a); };
+const updateDoc=async(...a)=>{
+  if(!(await SESSION_OK)) throw new Error(TL('Your access could not be verified','ยืนยันสิทธิ์ไม่สำเร็จ'));
+  if(ADMIN?.role!=='admin') throw new Error(TL('Viewers have read-only access','สิทธิ์ viewer ดูได้อย่างเดียว แก้ไขข้อมูลไม่ได้'));
+  return fsUpdateDoc(...a);
+};
 
 /* ===== GATE ===== */
 async function gateLogin(){
@@ -598,12 +602,9 @@ async function gateLogin(){
   if(!id||!pw){a.innerHTML=`<div class="alert err">${esc(t('err_fill'))}</div>`;return;}
   const btn=$('gBtn');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap=await getDoc(doc(udb,'users',id)); if(!snap.exists())throw new Error(t('err_nouser'));
-    const u=snap.data();
-    if(!['admin','viewer'].includes(u.role))throw new Error(TL('This account cannot access Command Center','บัญชีนี้ไม่มีสิทธิ์เข้า Command Center'));
-    if(u.active===false)throw new Error(TL('This account is disabled','บัญชีนี้ถูกระงับการใช้งาน'));
-    if((await sha256((u.salt||'')+pw))!==u.passwordHash)throw new Error(t('err_wrongpw'));
-    ADMIN={id,name:u.name||id,role:u.role};
+    // signIn: ระงับ/ล็อกชั่วคราว/รหัสผิดเกินกำหนด/role — เหมือนกันทุกหน้า
+    const u=await signIn(udb,id,pw,ADMIN_ROLES,TL);
+    ADMIN={id:u.id,name:u.name,role:u.role};
     writeAdminSession(ADMIN);
     boot();
   }catch(e){a.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
