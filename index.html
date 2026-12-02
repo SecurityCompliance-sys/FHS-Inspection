@@ -544,7 +544,7 @@ import { doc, getDoc, collection, serverTimestamp, writeBatch, getDocs, getDocsF
  * หมุนคีย์หรือแก้ค่าครั้งหนึ่งต้องไล่แก้ 4 ที่ ตอนนี้แก้ที่ src/config.js ที่เดียว */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, EXAMPLE_CAPTIONS, isPlaceholder } from './src/config.js';
 import { esc, cld, thumb, haversine, toast, store, tsDate, prefersReducedMotion, openDb, privateDb, wipeLocalData, signIn,
-         shiftOf, prevShift, stationShiftStatus, fmtTime } from './src/shared.js';
+         shiftOf, prevShift, stationShiftStatus, fmtTime, $, openModal, closeModal } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
 const GPS_WARN_METERS = RULES.gpsWarnMeters;        // รัศมีที่ยอมให้บันทึกผล (A5)
@@ -644,7 +644,6 @@ let gpsOverride = {reason:'', distance:null, lat:null, lng:null, at:null};
 let REF_IMAGES = {};       // รูปตัวอย่างอุปกรณ์จาก Admin (settings/referenceImages) — B5/B6
 
 /* ---------- helpers (esc / sha256 / haversine / toast มาจาก src/shared.js) ---------- */
-const $ = id => document.getElementById(id);
 const NAV_OF={scrHome:'home',scrStations:'stations',scrScan:'scan',scrHistory:'history',scrProfile:'profile'};
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); window.scrollTo(0,0);
@@ -1040,7 +1039,8 @@ function newPhotoCell(){
 function renderPhotoCell(cell,url){
   cell.innerHTML='';
   const img=document.createElement('img'); img.loading='lazy';
-  img.src=url.replace('/image/upload/','/image/upload/c_fill,w_240,h_240,q_auto/');   // thumbnail, not full-size
+  img.src=thumb(url,240);   // thumbnail ผ่าน helper กลาง ไม่ใช่รูปเต็มขนาด
+  img.alt=TL(`Evidence photo ${photos.findIndex(p=>p.url===url)+1}`,`รูปหลักฐาน ${photos.findIndex(p=>p.url===url)+1}`);
   cell.appendChild(img);
   const del=document.createElement('button'); del.type='button'; del.className='del'; del.textContent='✕'; del.setAttribute('aria-label',TL('Remove photo','ลบรูป'));
   del.onclick=()=>{ const i=photos.findIndex(p=>p.url===url); if(i>=0)photos.splice(i,1); cell.remove(); updatePhotoCount(); saveDraft(true); };
@@ -1081,7 +1081,7 @@ let camStream=null, camShots=0, camTorchOn=false;
 async function openCamera(){
   if(!navigator.mediaDevices?.getUserMedia){ return openNativeCamera(TL("This phone can't use the in-page camera — opening the camera app",'เครื่องนี้ไม่รองรับกล้องในเว็บ — ใช้แอปกล้องแทน')); }
   camShots=0; updateCamCount(); $('camMsg').textContent=TL('Opening camera…','กำลังเปิดกล้อง…'); $('camShot').disabled=true;
-  $('camModal').classList.add('on'); document.body.style.overflow='hidden'; document.body.classList.add('cam-on');
+  openModal('camModal',{onClose:releaseCamera}); document.body.style.overflow='hidden'; document.body.classList.add('cam-on');
   try{
     camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
     const v=$('camVideo'); v.srcObject=camStream; await v.play().catch(()=>{});
@@ -1093,10 +1093,12 @@ async function openCamera(){
     openNativeCamera(err?.name==='NotAllowedError'?TL('Camera permission denied — opening the camera app (or allow the camera in browser settings)','ไม่ได้รับอนุญาตใช้กล้อง — ใช้แอปกล้องแทน (หรืออนุญาตกล้องในการตั้งค่าเบราว์เซอร์)'):TL("Couldn't open the in-page camera — opening the camera app",'เปิดกล้องในเว็บไม่ได้ — ใช้แอปกล้องแทน'));
   }
 }
-function closeCamera(){
+/** ปิดกล้อง: ผ่าน closeModal (คืนโฟกัส) — Esc ก็มาทางนี้ผ่าน onClose */
+function closeCamera(){ closeModal('camModal'); releaseCamera(); }
+function releaseCamera(){
   if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
   const v=$('camVideo'); v.srcObject=null;
-  $('camModal').classList.remove('on'); document.body.style.overflow=''; document.body.classList.remove('cam-on');
+  document.body.style.overflow=''; document.body.classList.remove('cam-on');
 }
 function openNativeCamera(msg){ if(msg) toast(msg,true); saveDraft(true); $('photoInput').click(); }
 function updateCamCount(){ $('camCount').textContent=TL(`${camShots} taken · ${photos.length} in total`,`ถ่ายแล้ว ${camShots} รูป · รวม ${photos.length} รูป`); }
@@ -1113,9 +1115,7 @@ function captureFrame(){
 $('camShot').addEventListener('click',captureFrame);
 $('camDone').addEventListener('click',closeCamera);
 $('camNative').addEventListener('click',()=>{ closeCamera(); openNativeCamera(); });
-$('exClose').addEventListener('click',closeExample);
-$('exModal').addEventListener('click',e=>{ if(e.target===$('exModal')) closeExample(); });   // แตะฉากหลัง = ปิด
-document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('exModal').classList.contains('on')) closeExample(); });
+// #exModal: ปุ่ม ✕ (data-close), แตะฉากหลัง และ Esc ปิดผ่าน closeModal ใน src/shared.js
 $('camTorch').addEventListener('click',async()=>{ try{ camTorchOn=!camTorchOn; await camStream.getVideoTracks()[0].applyConstraints({advanced:[{torch:camTorchOn}]}); $('camTorch').textContent=camTorchOn?TL('🔦 Light off','🔦 ปิดไฟ'):TL('🔦 Light','🔦 ไฟฉาย'); }catch(e){} });
 window.addEventListener('pagehide',()=>{ saveDraft(true); closeCamera(); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveDraft(true); });   // สลับแอป/ปิดจอ → บันทึกทันที
@@ -1393,13 +1393,7 @@ function openExample(code){
   const cap = EXAMPLE_CAPTIONS[code] ? (i18n.pick(EXAMPLE_CAPTIONS[code]) || code) : TL('Equipment example','ตัวอย่างอุปกรณ์');
   const modal=$('exModal');
   $('exImg').src=url; $('exImg').alt=TL('Reference photo of the equipment','รูปตัวอย่างอุปกรณ์อ้างอิง'); $('exCap').textContent=cap;
-  modal.classList.add('on'); modal.setAttribute('aria-hidden','false');
-  $('exClose').focus();
-}
-function closeExample(){
-  const modal=$('exModal'); if(!modal) return;
-  modal.classList.remove('on'); modal.setAttribute('aria-hidden','true');
-  $('exImg').removeAttribute('src');
+  openModal(modal,{focus:'#exClose', onClose:()=>$('exImg').removeAttribute('src')});
 }
 
 /** ตรวจรูปแบบรหัสสถานี — กันค่าแปลก ๆ จาก QR ที่สแกนได้ (เช่น URL ยาว ๆ) */
@@ -1774,13 +1768,13 @@ window.addEventListener('unhandledrejection',e=>{ console.error(e.reason); });
 <!-- รูปตัวอย่างอุปกรณ์ (B5/B6) — ผู้ตรวจกดดูเพื่อเทียบว่าอุปกรณ์ถูกต้องไหม -->
 <div class="ex-modal" id="exModal" role="dialog" aria-modal="true" aria-labelledby="exCap" aria-hidden="true">
   <div class="ex-box">
-    <button class="ex-close" id="exClose" type="button" aria-label="ปิดรูปตัวอย่าง" data-i18n-aria="ex_close">✕</button>
+    <button class="ex-close" id="exClose" type="button" data-close aria-label="ปิดรูปตัวอย่าง" data-i18n-aria="ex_close">✕</button>
     <img id="exImg" alt="รูปตัวอย่างอุปกรณ์อ้างอิง">
     <div class="ex-cap" id="exCap"></div>
   </div>
 </div>
 
-<div id="camModal" role="dialog" aria-modal="true" aria-label="กล้องถ่ายรูปหลักฐาน" data-i18n-aria="cam_label">
+<div id="camModal" role="dialog" aria-modal="true" aria-hidden="true" data-backdrop="off" aria-label="กล้องถ่ายรูปหลักฐาน" data-i18n-aria="cam_label">
   <video id="camVideo" playsinline autoplay muted></video>
   <div id="camFlash"></div>
   <div id="camMsg"></div>

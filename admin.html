@@ -35,7 +35,7 @@ body{font-family:"IBM Plex Sans Thai",sans-serif;background:var(--bg);color:var(
 .logo b{font-family:"Bai Jamjuree";font-weight:700;font-size:15px;line-height:1.1}
 .logo span{display:block;font-size:10.5px;color:var(--ice);font-weight:500;letter-spacing:.04em}
 .topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ice)}
-.topbar .right a{color:#fff;cursor:pointer;font-weight:600}
+.topbar .right a,.topbar .right button{color:#fff;cursor:pointer;font-weight:600}
 
 .wrap{max-width:980px;margin:0 auto;padding:22px 18px 60px}
 
@@ -159,6 +159,14 @@ body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
 .btn,.tab,.logo b,.page-head h2,.panel-h h3,.modal-h h3,#gate h1,.stat .val,.kpi .v,.sec h3,.r-head .et,.inv-head .t,.alert-grp .gh,
 .mono{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.02em}
 :focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:9999;background:var(--ink);color:#fff;padding:12px 18px;border-radius:0 0 12px 0;font-weight:600;text-decoration:none}
+.skip-link:focus{left:0}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--sky-deep);font-weight:600;cursor:pointer;text-decoration:underline}
+.topbar .right button{background:none;border:0;font:inherit;color:inherit;cursor:pointer}
+#langBtn{border:1px solid var(--line);border-radius:999px;padding:0 12px;font-size:11px;font-weight:700}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
 .hazard{display:none}
 
 /* header */
@@ -169,7 +177,7 @@ body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
 .topbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 
 .topbar .right{color:var(--muted)}
-.topbar .right a{color:var(--ink)}
+.topbar .right a,.topbar .right button{color:var(--ink)}
 .logo b{font-weight:600}
 .logo span{color:var(--muted);letter-spacing:0;font-size:11.5px}
 .topbar .logo svg>rect:first-child{fill:var(--sky-deep)}
@@ -264,8 +272,8 @@ tr:hover td{background:#F5FAFE}
 .cmp{border-radius:18px}
 .cmp-col .cl{text-transform:none;letter-spacing:0}
 /* tap targets (ทดสอบ 320–430px) + ตารางรายงานเลื่อนในกรอบบนมือถือ */
-.topbar .right a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
-.topbar .right a:hover{background:rgba(20,34,53,.05)}
+.topbar .right a,.topbar .right button{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
+.topbar .right a:hover,.topbar .right button:hover{background:rgba(20,34,53,.05)}
 .topbar #langBtn{border:1px solid var(--line)!important;color:var(--ink)!important;min-height:36px}
 #histScope a{display:inline-block;padding:10px 4px;margin:-10px 0}
 .report .sec{overflow-x:auto}
@@ -273,6 +281,7 @@ tr:hover td{background:#F5FAFE}
 </style>
 </head>
 <body class="fhs-has-liquid-nav">
+<a class="skip-link" href="#mainContent" data-i18n="skip_to_content">ข้ามไปที่เนื้อหาหลัก</a>
 <div class="hazard"></div>
 
 <!-- LOGIN GATE -->
@@ -281,11 +290,11 @@ tr:hover td{background:#F5FAFE}
     <div class="gate-logo"><img src="bevchain-logo.png" alt="BevChain Logistics"></div>
     <h1>Admin · FHS</h1>
     <p data-i18n="gate_sub">เฉพาะผู้ดูแลระบบ</p>
-    <div id="gateAlert"></div>
+    <div id="gateAlert" role="alert" aria-live="assertive"></div>
     <div class="field"><label data-i18n="f_empid">รหัสพนักงาน</label><input type="text" id="gId" class="mono" style="text-transform:uppercase" placeholder="EMP-1001"></div>
     <div class="field"><label data-i18n="f_pw">รหัสผ่าน</label><input type="password" id="gPw" placeholder="••••••••"></div>
     <button type="button" class="btn btn-primary" style="width:100%" id="gBtn" data-i18n="signin">เข้าสู่ระบบ</button>
-    <p class="hint" id="seedRow" style="display:none;text-align:center;margin-top:14px"><span data-i18n="gate_nouser">ยังไม่มีผู้ใช้?</span> <a id="seedLink" data-i18n="gate_seed" style="color:var(--navy-2);cursor:pointer;font-weight:600">สร้าง admin คนแรก</a></p>
+    <p class="hint" id="seedRow" style="display:none;text-align:center;margin-top:14px"><span data-i18n="gate_nouser">ยังไม่มีผู้ใช้?</span> <button type="button" id="seedLink" class="linkbtn" data-i18n="gate_seed">สร้าง admin คนแรก</button></p>
   </div>
 </div>
 
@@ -300,39 +309,39 @@ tr:hover td{background:#F5FAFE}
     <a class="fhs-liquid-nav__link" href="report.html"><svg class="fhs-liquid-nav__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx=".5"/><rect x="11" y="7" width="3" height="10" rx=".5"/><rect x="16" y="4" width="3" height="13" rx=".5"/></svg><span class="fhs-liquid-nav__label" data-i18n="nav_report">รายงาน</span></a>
     <a class="fhs-liquid-nav__link" href="admin.html" aria-current="page"><svg class="fhs-liquid-nav__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4-2.8 7.8-7 10-4.2-2.2-7-6-7-10V6l7-3Z"/><path d="M9 10.5a3 3 0 1 1 6 0c0 2-1.3 3-3 3s-3-1-3-3Z"/><path d="M8 17c1.1-1.6 2.5-2.4 4-2.4s2.9.8 4 2.4"/></svg><span class="fhs-liquid-nav__label" data-i18n="nav_admin">Admin</span></a>
   </nav>
-  <div class="right"><a id="langBtn" style="border:1px solid rgba(255,255,255,.3);border-radius:7px;padding:4px 9px;font-size:11px;font-weight:700">EN</a><span id="adminName"></span><a id="logout" data-i18n="signout">ออกระบบ</a></div>
+  <div class="right"><button type="button" id="langBtn" aria-label="Switch language">EN</button><span id="adminName"></span><button type="button" id="logout" data-i18n="signout">ออกระบบ</button></div>
 </div>
 
-<div class="wrap">
-  <div class="tabs">
-    <button type="button" class="tab on" data-tab="stations" data-i18n="tab_stations">🏭 สถานี</button>
-    <button type="button" class="tab" data-tab="users" data-i18n="tab_users">👤 ผู้ใช้</button>
-    <button type="button" class="tab" data-tab="cameras" data-i18n="tab_cameras">🎥 กล้อง CCTV</button>
-    <button type="button" class="tab" data-tab="qr" data-i18n="tab_qr">⬛ QR &amp; พิมพ์</button>
-    <button type="button" class="tab" data-tab="data" data-i18n="tab_data">🧹 ข้อมูล</button>
+<main class="wrap" id="mainContent">
+  <div class="tabs" id="adminTabs" role="tablist" aria-label="Admin">
+    <button type="button" class="tab on" data-tab="stations" role="tab" aria-selected="true" aria-controls="page-stations" data-i18n="tab_stations">🏭 สถานี</button>
+    <button type="button" class="tab" data-tab="users" role="tab" aria-selected="false" aria-controls="page-users" tabindex="-1" data-i18n="tab_users">👤 ผู้ใช้</button>
+    <button type="button" class="tab" data-tab="cameras" role="tab" aria-selected="false" aria-controls="page-cameras" tabindex="-1" data-i18n="tab_cameras">🎥 กล้อง CCTV</button>
+    <button type="button" class="tab" data-tab="qr" role="tab" aria-selected="false" aria-controls="page-qr" tabindex="-1" data-i18n="tab_qr">⬛ QR &amp; พิมพ์</button>
+    <button type="button" class="tab" data-tab="data" role="tab" aria-selected="false" aria-controls="page-data" tabindex="-1" data-i18n="tab_data">🧹 ข้อมูล</button>
   </div>
 
   <!-- STATIONS -->
-  <div class="page on" id="page-stations">
+  <div class="page on" id="page-stations" role="tabpanel">
     <div class="page-head"><h2 data-i18n="h_stations">สถานีหัวดับเพลิง</h2><button type="button" class="btn btn-primary" id="addStation" data-i18n="add_station">+ เพิ่มสถานี</button></div>
     <div class="card" id="stationList"><div class="empty" data-i18n="loading">กำลังโหลด…</div></div>
   </div>
 
   <!-- USERS -->
-  <div class="page" id="page-users">
+  <div class="page" id="page-users" role="tabpanel">
     <div class="page-head"><h2 data-i18n="h_users">ผู้ใช้งาน</h2><button type="button" class="btn btn-primary" id="addUser" data-i18n="add_user">+ เพิ่มผู้ใช้</button></div>
     <div class="card" id="userList"><div class="empty" data-i18n="loading">กำลังโหลด…</div></div>
   </div>
 
   <!-- CAMERAS -->
-  <div class="page" id="page-cameras">
+  <div class="page" id="page-cameras" role="tabpanel">
     <div class="page-head"><h2 data-i18n="h_cameras">กล้อง CCTV</h2><button type="button" class="btn btn-primary" id="addCamera" data-i18n="add_camera">+ เพิ่มกล้อง</button></div>
     <div style="margin-bottom:12px"><select id="camSiteFilter" style="max-width:240px"><option value="" data-i18n="all_camsites">ทุกคลัง</option></select></div>
     <div class="card" id="cameraList"><div class="empty" data-i18n="loading">กำลังโหลด…</div></div>
   </div>
 
   <!-- QR -->
-  <div class="page" id="page-qr">
+  <div class="page" id="page-qr" role="tabpanel">
     <div class="page-head"><h2 data-i18n="h_qr">QR Code สถานี</h2>
       <button type="button" class="btn btn-ghost btn-sm" id="selectAll" data-i18n="select_all">เลือกทั้งหมด</button>
       <button type="button" class="btn btn-primary btn-sm" id="printSel" data-i18n="print_sel">🖨 พิมพ์ที่เลือก</button>
@@ -343,7 +352,7 @@ tr:hover td{background:#F5FAFE}
   </div>
 
   <!-- DATA / CLEANUP -->
-  <div class="page" id="page-data">
+  <div class="page" id="page-data" role="tabpanel">
     <div class="page-head"><h2 data-i18n="h_data">ข้อมูล &amp; รูปตัวอย่าง</h2></div>
     <div class="card" style="padding:18px;max-width:560px;margin-bottom:18px">
       <h3 style="font-family:'Bai Jamjuree';font-weight:700;font-size:16px;color:var(--navy);margin-bottom:4px" data-i18n="ref_h">รูปตัวอย่างอุปกรณ์</h3>
@@ -356,7 +365,7 @@ tr:hover td{background:#F5FAFE}
         <div style="display:flex;gap:8px"><input type="text" id="riB5" data-i18n-ph="ph_imgurl" placeholder="วาง URL รูป หรือกดอัปโหลด" style="flex:1">
           <label class="btn btn-ghost btn-sm" style="flex:none;cursor:pointer"><span data-i18n="upload">⬆ อัปโหลด</span><input type="file" accept="image/*" id="riB5file" hidden></label></div>
         <div id="riB5prev" style="margin-top:8px"></div></div>
-      <div id="riAlert"></div>
+      <div id="riAlert" aria-live="polite"></div>
       <button type="button" class="btn btn-primary" id="riSave" data-i18n="ref_save">บันทึกรูปตัวอย่าง</button>
     </div>
     <div class="alert err" style="margin-bottom:14px" data-i18n-html="danger">⚠️ <b>Danger Zone</b> — การลบเป็นการลบถาวร กู้คืนไม่ได้ ใช้เฉพาะเมื่อแน่ใจ (เช่น ล้างข้อมูลทดสอบ)</div>
@@ -378,13 +387,13 @@ tr:hover td{background:#F5FAFE}
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <!-- STATION MODAL -->
-<div class="modal" id="stationModal"><div class="modal-box">
-  <div class="modal-h"><h3 id="smTitle">เพิ่มสถานี</h3><button type="button" class="x" data-close>✕</button></div>
+<div class="modal" id="stationModal" role="dialog" aria-modal="true" aria-labelledby="smTitle" aria-hidden="true"><div class="modal-box">
+  <div class="modal-h"><h3 id="smTitle">เพิ่มสถานี</h3><button type="button" class="x" data-close data-i18n-aria="close" aria-label="ปิด">✕</button></div>
   <div class="modal-b">
-    <div id="smAlert"></div>
+    <div id="smAlert" role="alert" aria-live="assertive"></div>
     <div class="two">
       <div class="field"><label><span data-i18n="f_stationid">รหัสสถานี</span> <span style="color:var(--red)">*</span></label><input type="text" id="smId" class="mono" style="text-transform:uppercase" placeholder="FHC-EX-01"></div>
       <div class="field"><label><span data-i18n="f_site">ไซต์</span> <span style="color:var(--red)">*</span></label><input type="text" id="smSite" placeholder="LLKDC" list="siteList"><datalist id="siteList"><option>LLKDC</option><option>NDC</option><option>Wangnoi</option><option>NDC-WN</option></datalist></div>
@@ -407,10 +416,10 @@ tr:hover td{background:#F5FAFE}
 </div></div>
 
 <!-- USER MODAL -->
-<div class="modal" id="userModal"><div class="modal-box">
-  <div class="modal-h"><h3 id="umTitle">เพิ่มผู้ใช้</h3><button type="button" class="x" data-close>✕</button></div>
+<div class="modal" id="userModal" role="dialog" aria-modal="true" aria-labelledby="umTitle" aria-hidden="true"><div class="modal-box">
+  <div class="modal-h"><h3 id="umTitle">เพิ่มผู้ใช้</h3><button type="button" class="x" data-close data-i18n-aria="close" aria-label="ปิด">✕</button></div>
   <div class="modal-b">
-    <div id="umAlert"></div>
+    <div id="umAlert" role="alert" aria-live="assertive"></div>
     <div class="two">
       <div class="field"><label><span data-i18n="f_empid">รหัสพนักงาน</span> <span style="color:var(--red)">*</span></label><input type="text" id="umId" class="mono" style="text-transform:uppercase" placeholder="EMP-1023"></div>
       <div class="field"><label><span data-i18n="f_name">ชื่อ</span> <span style="color:var(--red)">*</span></label><input type="text" id="umName" placeholder="MADARA"></div>
@@ -426,10 +435,10 @@ tr:hover td{background:#F5FAFE}
 </div></div>
 
 <!-- CAMERA MODAL -->
-<div class="modal" id="cameraModal"><div class="modal-box">
-  <div class="modal-h"><h3 id="cmTitle">เพิ่มกล้อง</h3><button type="button" class="x" data-close>✕</button></div>
+<div class="modal" id="cameraModal" role="dialog" aria-modal="true" aria-labelledby="cmTitle" aria-hidden="true"><div class="modal-box">
+  <div class="modal-h"><h3 id="cmTitle">เพิ่มกล้อง</h3><button type="button" class="x" data-close data-i18n-aria="close" aria-label="ปิด">✕</button></div>
   <div class="modal-b">
-    <div id="cmAlert"></div>
+    <div id="cmAlert" role="alert" aria-live="assertive"></div>
     <div class="field"><label><span data-i18n="f_camid">รหัสกล้อง</span> <span style="color:var(--red)">*</span></label><input type="text" id="cmId" class="mono" style="text-transform:uppercase" placeholder="WN-CH1"></div>
     <div class="field"><label><span data-i18n="f_camsite">คลัง/ไซต์</span> <span style="color:var(--red)">*</span></label><input type="text" id="cmSite" placeholder="NDC-WN" list="siteList"><p class="hint" data-i18n="hint_camsite">กล้องจะผูกกับคลังนี้ และจะเลือกให้สถานีได้เฉพาะคลังเดียวกัน</p></div>
     <div class="field"><label data-i18n="f_camname">ชื่อ/ตำแหน่งกล้อง</label><input type="text" id="cmName" data-i18n-ph="ph_camname" placeholder="กล้องโซน A ทางเดิน"></div>
@@ -447,22 +456,19 @@ import { doc, getDoc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as
 
 /* ====== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ====== */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, PAGES, pageUrl } from './src/config.js';
-import { esc, cld, thumb, sha256 as sha256Shared, tsDate as tsDateShared, store, toast,
+import { esc, cld, thumb, sha256, tsDate, store, toast,
          verifyAdminSession, readAdminSession, writeAdminSession, clearAdminSession, signIn,
-         fmt as fmtShared, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData } from './src/shared.js';
+         openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
+         $, openModal, closeModal, markRevoked, takeRevoked } from './src/shared.js';
+import { createI18n, mergeDict } from './src/i18n.js';
 
 const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นข้อมูลทันที
 const udb=privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
 registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
-const $=id=>document.getElementById(id);
-const sha256=(s)=>sha256Shared(s);
-const tsDate=(v)=>tsDateShared(v);
-const fmt=(d,lang)=>fmtShared(d,lang);
 function randSalt(){return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 const inspTime=i=>tsDate(i.createdAt)||(i.clientTime?new Date(i.clientTime):null);
 
 /* ===== i18n (TH / EN) ===== */
-let LANG = localStorage.getItem('fhs_lang') || 'th';
 const I18N = {
  th:{
   gate_sub:'เฉพาะผู้ดูแลระบบ', f_empid:'รหัสพนักงาน', f_pw:'รหัสผ่าน', signin:'เข้าสู่ระบบ',
@@ -529,21 +535,19 @@ const I18N = {
   brass_default:'Brass nozzle', nozzle:'Nozzle', hose:'Fire hose', hose_type:'Hose'
  }
 };
-const t=k=>(I18N[LANG]&&I18N[LANG][k])??I18N.th[k]??k;
-function applyLang(){
-  document.documentElement.lang=LANG;
-  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
-  document.querySelectorAll('[data-i18n-ph]').forEach(el=>el.setAttribute('placeholder',t(el.dataset.i18nPh)));
-  document.querySelectorAll('[data-i18n-html]').forEach(el=>el.innerHTML=t(el.dataset.i18nHtml));
-  const lb=$('langBtn'); if(lb) lb.textContent=LANG==='th'?'EN':'ไทย';
-  if(ADMIN){ renderStations(); renderUsers(); renderCameras(); if($('page-qr').classList.contains('on')) renderQR(); else QR_DIRTY=true; }
+/* ใช้ createI18n ร่วมกับหน้าอื่น — เดิม admin อ่าน localStorage.fhs_lang ตรง ๆ แต่หน้าอื่นเก็บผ่าน store (JSON)
+ * จึงอ่านได้ '"en"' แทน 'en' → เลือก EN จากหน้าอื่นแล้ว Admin ยังเป็นไทย */
+const i18n=createI18n(mergeDict(I18N),{ onChange: ()=>{ if(ADMIN) renderAfterLang(); } });
+const t=k=>i18n.t(k);
+const isEN=()=>i18n.lang==='en';
+function renderAfterLang(){
+  renderStations(); renderUsers(); renderCameras(); if($('page-qr').classList.contains('on')) renderQR(); else QR_DIRTY=true;
 }
-function toggleLang(){ LANG=LANG==='th'?'en':'th'; localStorage.setItem('fhs_lang',LANG); applyLang(); }
 
 let STATIONS=[], USERS=[], CAMERAS=[], INSPECTIONS=[], CASES=[], ADMIN=null, editStationId=null, editUserId=null, editCameraId=null;
 let SESSION_OK=Promise.resolve(true);   // ผลตรวจสิทธิ์กับ Firestore (ดู boot ท้ายไฟล์)
 /* ทุกการเขียน Firestore รอผลตรวจสิทธิ์ก่อน — หน้าเปิดจาก cache ได้ทันที แต่บัญชีที่ถูกถอดสิทธิ์แก้อะไรไม่ได้ */
-const writeGate=fn=>async(...a)=>{ if(!(await SESSION_OK)) throw new Error(LANG==='en'?'Your access could not be verified':'ยืนยันสิทธิ์ไม่สำเร็จ'); return fn(...a); };
+const writeGate=fn=>async(...a)=>{ if(!(await SESSION_OK)) throw new Error(isEN()?'Your access could not be verified':'ยืนยันสิทธิ์ไม่สำเร็จ'); return fn(...a); };
 const setDoc=writeGate(fsSetDoc), updateDoc=writeGate(fsUpdateDoc), deleteDoc=writeGate(fsDeleteDoc);
 let smSelectedCams=new Set(); // tracked CCTV selection for the station modal (survives site re-scoping)
 
@@ -554,7 +558,7 @@ async function gateLogin(){
   const btn=$('gBtn');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
     // signIn: ระงับ/ล็อกชั่วคราว/รหัสผิดเกินกำหนด/role — เหมือนกันทุกหน้า (หน้านี้เฉพาะ admin)
-    const u=await signIn(udb,id,pw,['admin'],(en,th)=>LANG==='en'?en:th);
+    const u=await signIn(udb,id,pw,['admin'],i18n.TL);
     ADMIN={id:u.id,name:u.name,role:u.role}; writeAdminSession(ADMIN);
     bootApp();
   }catch(e){a.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
@@ -565,12 +569,12 @@ async function gateLogin(){
  * (เดิมอ่าน users ทั้ง collection จากหน้า login ที่ยังไม่ได้ล็อกอิน) */
 async function usersExist(){ return (await getCountFromServer(collection(udb,'users'))).data().count>0; }
 async function seedAdmin(){
-  if(await usersExist()){$('seedRow').style.display='none'; alert(LANG==='en'?'Users already exist — cannot create the first admin, please log in':'มีผู้ใช้ในระบบแล้ว ไม่สามารถสร้าง admin เริ่มต้นได้ — โปรด login');return;}
-  const id=prompt(LANG==='en'?'Admin employee ID (e.g. EMP-1001):':'รหัสพนักงาน admin (เช่น EMP-1001):'); if(!id)return;
-  const name=prompt(LANG==='en'?'Name:':'ชื่อ:')||id;
-  const pw=prompt(LANG==='en'?'Set password (at least 8 characters):':'ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร):'); if(!pw)return;
-  if(pw.length<8){ alert(LANG==='en'?'Password must be at least 8 characters':'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); return; }
-  if(await usersExist()){ alert(LANG==='en'?'Users already exist — please sign in':'มีผู้ใช้ในระบบแล้ว — โปรดเข้าสู่ระบบ'); return; }
+  if(await usersExist()){$('seedRow').style.display='none'; alert(isEN()?'Users already exist — cannot create the first admin, please log in':'มีผู้ใช้ในระบบแล้ว ไม่สามารถสร้าง admin เริ่มต้นได้ — โปรด login');return;}
+  const id=prompt(isEN()?'Admin employee ID (e.g. EMP-1001):':'รหัสพนักงาน admin (เช่น EMP-1001):'); if(!id)return;
+  const name=prompt(isEN()?'Name:':'ชื่อ:')||id;
+  const pw=prompt(isEN()?'Set password (at least 8 characters):':'ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร):'); if(!pw)return;
+  if(pw.length<8){ alert(isEN()?'Password must be at least 8 characters':'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); return; }
+  if(await usersExist()){ alert(isEN()?'Users already exist — please sign in':'มีผู้ใช้ในระบบแล้ว — โปรดเข้าสู่ระบบ'); return; }
   const salt=randSalt(), uid=id.trim().toUpperCase(), hash=await sha256(salt+pw);
   // ใช้เอกสาร settings/bootstrap เป็นตัวล็อก: transaction ทำให้สองแท็บที่กดพร้อมกันสร้างได้แค่คนเดียว
   try{
@@ -581,10 +585,10 @@ async function seedAdmin(){
       tx.set(doc(udb,'users',uid),{userId:uid,name,passwordHash:hash,salt,role:'admin',site:'',active:true,failedAttempts:0,lockedUntil:null,createdAt:serverTimestamp()});
     });
   }catch(e){
-    alert(e.message==='bootstrap-done'?(LANG==='en'?'The first admin was already created — please sign in':'สร้าง admin คนแรกไปแล้ว — โปรดเข้าสู่ระบบ'):(LANG==='en'?'Could not create the admin: ':'สร้าง admin ไม่สำเร็จ: ')+e.message);
+    alert(e.message==='bootstrap-done'?(isEN()?'The first admin was already created — please sign in':'สร้าง admin คนแรกไปแล้ว — โปรดเข้าสู่ระบบ'):(isEN()?'Could not create the admin: ':'สร้าง admin ไม่สำเร็จ: ')+e.message);
     return;
   }
-  alert(LANG==='en'?'Admin created! You can now sign in.':'สร้าง admin สำเร็จ! เข้าสู่ระบบได้เลย');
+  alert(isEN()?'Admin created! You can now sign in.':'สร้าง admin สำเร็จ! เข้าสู่ระบบได้เลย');
   $('seedRow').style.display='none';
 }
 function bootApp(){
@@ -615,10 +619,10 @@ function ensureInsCases(){
   if(!INS_LOADED){
     const p=$('clrPreview'); if(p && !p.textContent.trim()) p.textContent=t('loading');
     INS_LOADED=SESSION_OK
-      .then(ok=>{ if(!ok) throw new Error(LANG==='en'?'Your access could not be verified':'ยืนยันสิทธิ์ไม่สำเร็จ'); return loadInsCases(); })
+      .then(ok=>{ if(!ok) throw new Error(isEN()?'Your access could not be verified':'ยืนยันสิทธิ์ไม่สำเร็จ'); return loadInsCases(); })
       .catch(e=>{
         INS_LOADED=null;
-        if(p) p.innerHTML=`<span style="color:var(--red)">${esc((LANG==='en'?'Could not load inspection data — tap a range again to retry. ':'โหลดข้อมูลการตรวจไม่สำเร็จ — กดเลือกช่วงอีกครั้งเพื่อลองใหม่ ')+(e&&e.message||''))}</span>`;
+        if(p) p.innerHTML=`<span style="color:var(--red)">${esc((isEN()?'Could not load inspection data — tap a range again to retry. ':'โหลดข้อมูลการตรวจไม่สำเร็จ — กดเลือกช่วงอีกครั้งเพื่อลองใหม่ ')+(e&&e.message||''))}</span>`;
         throw e;
       });
   }
@@ -636,7 +640,7 @@ function renderStations(){
   if(!STATIONS.length){el.innerHTML=`<div class="empty">${t('empty_stations')}</div>`;return;}
   el.innerHTML=STATIONS.sort((a,b)=>a.id.localeCompare(b.id)).map(s=>{
     const eqN=(s.equipment||[]).length, brass=(s.equipment||[]).filter(e=>e.isBrass).length;
-    const eqTxt=LANG==='en'?`${eqN} items${brass?` (${brass} brass)`:''}`:`อุปกรณ์ ${eqN} ชิ้น${brass?` (ทองเหลือง ${brass})`:''}`;
+    const eqTxt=isEN()?`${eqN} items${brass?` (${brass} brass)`:''}`:`อุปกรณ์ ${eqN} ชิ้น${brass?` (ทองเหลือง ${brass})`:''}`;
     return `<div class="row">
       <div class="av fire"><svg width="20" height="20" viewBox="0 0 24 24" fill="#D62828"><path d="M12 2C9 6 7 8 7 11.5A5 5 0 0 0 12 16a5 5 0 0 0 5-4.5C17 8 15 6 12 2z"/></svg></div>
       <div class="main"><b>${esc(s.id)} <span class="badge navy">${esc(s.site||'-')}</span></b>
@@ -679,7 +683,7 @@ function openStation(id){
   smSelectedCams=new Set(s?.cctvCameras||[]); $('smCams').innerHTML=''; renderSmCams(); $('smSite').oninput=renderSmCams;
   $('smEquip').innerHTML=''; (s?.equipment||[]).forEach(addEqRow);
   if(!s||!(s.equipment||[]).length){ addEqRow({name:t('brass_default'),type:t('nozzle'),isBrass:true}); addEqRow({name:t('hose'),type:t('hose_type')}); }
-  $('stationModal').classList.add('on');
+  openModal('stationModal');
 }
 function addEqRow(e={}){
   const div=document.createElement('div'); div.className='eq-edit';
@@ -712,11 +716,11 @@ async function saveStation(){
   try{
     if(editStationId) await updateDoc(doc(db,'stations',id),data);
     else await setDoc(doc(db,'stations',id),{...data,createdAt:serverTimestamp()});
-    $('stationModal').classList.remove('on'); await loadStations();
+    closeModal('stationModal'); await loadStations();
   }catch(e){a.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
   finally{btn.disabled=false;btn.textContent=t('save');}
 }
-async function delStation(id){ if(!confirm(LANG==='en'?`Delete station ${id}?\n(Saved inspection history will remain)`:`ลบสถานี ${id}?\n(ประวัติการตรวจที่บันทึกไว้จะยังคงอยู่)`))return; await deleteDoc(doc(db,'stations',id)); await loadStations(); }
+async function delStation(id){ if(!confirm(isEN()?`Delete station ${id}?\n(Saved inspection history will remain)`:`ลบสถานี ${id}?\n(ประวัติการตรวจที่บันทึกไว้จะยังคงอยู่)`))return; await deleteDoc(doc(db,'stations',id)); await loadStations(); }
 
 /* ===== DATA CLEANUP (ล้างข้อมูลการตรวจ) ===== */
 const pad2=n=>String(n).padStart(2,'0');
@@ -729,9 +733,9 @@ function clrMatches(){ const {start,end}=clrRange(); const inR=d=>d&&(!start||d>
   return {ins,cs}; }
 function previewClr(){
   const {start,end}=clrRange();
-  if(!start&&!end){ $('clrPreview').innerHTML=`<span style="color:var(--red)">${LANG==='en'?'Pick a date range first (or use a shortcut)':'เลือกช่วงวันที่ก่อน (หรือกดปุ่มลัด)'}</span>`; $('clrDelBtn').style.display='none'; return; }
+  if(!start&&!end){ $('clrPreview').innerHTML=`<span style="color:var(--red)">${isEN()?'Pick a date range first (or use a shortcut)':'เลือกช่วงวันที่ก่อน (หรือกดปุ่มลัด)'}</span>`; $('clrDelBtn').style.display='none'; return; }
   const {ins,cs}=clrMatches();
-  $('clrPreview').innerHTML=LANG==='en'?`Found <b>${ins.length}</b> inspections${$('clrCases').checked?` and <b>${cs.length}</b> CCTV cases`:''} in range`:`พบ <b>${ins.length}</b> การตรวจ${$('clrCases').checked?` และ <b>${cs.length}</b> เคส CCTV`:''} ในช่วงที่เลือก`;
+  $('clrPreview').innerHTML=isEN()?`Found <b>${ins.length}</b> inspections${$('clrCases').checked?` and <b>${cs.length}</b> CCTV cases`:''} in range`:`พบ <b>${ins.length}</b> การตรวจ${$('clrCases').checked?` และ <b>${cs.length}</b> เคส CCTV`:''} ในช่วงที่เลือก`;
   $('clrDelBtn').style.display=(ins.length||cs.length)?'inline-flex':'none';
 }
 function setClrRange(start,end){ $('clrFrom').value=toDateInput(start); $('clrTo').value=toDateInput(end); ensureInsCases().then(previewClr); }
@@ -739,15 +743,15 @@ async function doClr(){
   await ensureInsCases();
   const {ins,cs}=clrMatches();
   if(!ins.length&&!cs.length){alert(t('no_data_range'));return;}
-  if(!confirm(LANG==='en'?`Permanently delete ${ins.length} inspections${cs.length?` + ${cs.length} cases`:''}?\nCannot be undone`:`ยืนยันลบถาวร ${ins.length} การตรวจ${cs.length?` + ${cs.length} เคส`:''}?\nกู้คืนไม่ได้`))return;
-  if(prompt(LANG==='en'?'Type DELETE to confirm permanent deletion':'พิมพ์ DELETE เพื่อยืนยันการลบถาวร')!=='DELETE'){alert(t('cancel_del'));return;}
-  const btn=$('clrDelBtn');btn.disabled=true;btn.innerHTML=`<div class="spinner"></div>${LANG==='en'?'Deleting…':'กำลังลบ…'}`;
+  if(!confirm(isEN()?`Permanently delete ${ins.length} inspections${cs.length?` + ${cs.length} cases`:''}?\nCannot be undone`:`ยืนยันลบถาวร ${ins.length} การตรวจ${cs.length?` + ${cs.length} เคส`:''}?\nกู้คืนไม่ได้`))return;
+  if(prompt(isEN()?'Type DELETE to confirm permanent deletion':'พิมพ์ DELETE เพื่อยืนยันการลบถาวร')!=='DELETE'){alert(t('cancel_del'));return;}
+  const btn=$('clrDelBtn');btn.disabled=true;btn.innerHTML=`<div class="spinner"></div>${isEN()?'Deleting…':'กำลังลบ…'}`;
   let n=0;
   try{
     for(const i of ins){ await deleteDoc(doc(db,'inspections',i.id)); n++; }
     for(const c of cs){ await deleteDoc(doc(db,'cases',c.id)); n++; }
     await loadInsCases();
-    $('clrPreview').innerHTML=`<b style="color:var(--green)">${LANG==='en'?`Deleted ${n} items ✓`:`ลบแล้ว ${n} รายการ ✓`}</b>`;
+    $('clrPreview').innerHTML=`<b style="color:var(--green)">${isEN()?`Deleted ${n} items ✓`:`ลบแล้ว ${n} รายการ ✓`}</b>`;
     $('clrDelBtn').style.display='none';
   }catch(e){ alert(t('del_fail')+e.message); }
   finally{ btn.disabled=false; btn.innerHTML=t('clr_del_btn'); }
@@ -776,7 +780,7 @@ function openUser(id){
   $('umName').value=u?.name||''; $('umRole').value=u?.role||'inspector'; $('umSite').value=u?.site||''; $('umPw').value='';
   $('umPwHint').style.display=id?'block':'none';
   $('umActive').checked=u?u.active!==false:true;
-  $('userModal').classList.add('on');
+  openModal('userModal');
 }
 async function saveUser(){
   const id=$('umId').value.trim().toUpperCase(), name=$('umName').value.trim(), pw=$('umPw').value, a=$('umAlert');
@@ -787,16 +791,16 @@ async function saveUser(){
   try{
     // active มาจากช่องติ๊ก — เดิมบันทึก active:true เสมอ ทำให้บัญชีที่ถูกระงับกลับมาใช้ได้เองเมื่อมีคนแก้ข้อมูล
     const active=$('umActive').checked;
-    if(!active && id===ADMIN.id){ a.innerHTML=`<div class="alert err">${esc(LANG==='en'?'You cannot suspend your own account':'ระงับบัญชีของตัวเองไม่ได้')}</div>`; return; }
+    if(!active && id===ADMIN.id){ a.innerHTML=`<div class="alert err">${esc(isEN()?'You cannot suspend your own account':'ระงับบัญชีของตัวเองไม่ได้')}</div>`; return; }
     const base={userId:id,name,role:$('umRole').value,site:$('umSite').value.trim(),active};
     if(pw){ const salt=randSalt(); base.salt=salt; base.passwordHash=await sha256(salt+pw); base.failedAttempts=0; base.lockedUntil=null; }
     if(editUserId) await updateDoc(doc(udb,'users',id),base);
     else await setDoc(doc(udb,'users',id),{...base,createdAt:serverTimestamp()});
-    $('userModal').classList.remove('on'); await loadUsers();
+    closeModal('userModal'); await loadUsers();
   }catch(e){a.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
   finally{btn.disabled=false;btn.textContent=t('save');}
 }
-async function delUser(id){ if(id===ADMIN.id){alert(t('del_self'));return;} if(!confirm(LANG==='en'?`Delete user ${id}?`:`ลบผู้ใช้ ${id}?`))return; await deleteDoc(doc(udb,'users',id)); await loadUsers(); }
+async function delUser(id){ if(id===ADMIN.id){alert(t('del_self'));return;} if(!confirm(isEN()?`Delete user ${id}?`:`ลบผู้ใช้ ${id}?`))return; await deleteDoc(doc(udb,'users',id)); await loadUsers(); }
 
 /* ===== CAMERAS ===== */
 function renderCameras(){
@@ -810,7 +814,7 @@ function renderCameras(){
   if(!list.length){el.innerHTML=`<div class="empty">${t('empty_cameras')}</div>`;return;}
   el.innerHTML=list.sort((a,b)=>a.id.localeCompare(b.id)).map(c=>{
     const cover=STATIONS.filter(s=>(s.cctvCameras||[]).includes(c.id)).length;
-    const coverTxt=LANG==='en'?`covers ${cover} stations`:`ครอบคลุม ${cover} สถานี`;
+    const coverTxt=isEN()?`covers ${cover} stations`:`ครอบคลุม ${cover} สถานี`;
     return `<div class="row">
       <div class="av"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15234A" stroke-width="2"><path d="m23 7-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
       <div class="main"><b>${esc(c.id)} <span class="badge navy">${esc(c.site||'-')}</span></b><div class="meta">${esc(c.name||'')} ${c.location?'· '+esc(c.location):''} · ${coverTxt}</div></div>
@@ -826,7 +830,7 @@ function openCamera(id){
   editCameraId=id||null; $('cmTitle').textContent=id?t('title_edit_camera'):t('title_add_camera'); $('cmAlert').innerHTML='';
   const c=id?CAMERAS.find(x=>x.id===id):null;
   $('cmId').value=c?c.id:''; $('cmId').disabled=!!id; $('cmSite').value=c?.site||''; $('cmName').value=c?.name||''; $('cmLoc').value=c?.location||'';
-  $('cameraModal').classList.add('on');
+  openModal('cameraModal');
 }
 async function saveCamera(){
   const id=$('cmId').value.trim().toUpperCase(), site=$('cmSite').value.trim(), a=$('cmAlert');
@@ -838,11 +842,11 @@ async function saveCamera(){
     const data={cameraId:id,site,name:$('cmName').value.trim(),location:$('cmLoc').value.trim()};
     if(editCameraId) await updateDoc(doc(db,'cctvCameras',id),data);
     else await setDoc(doc(db,'cctvCameras',id),{...data,createdAt:serverTimestamp()});
-    $('cameraModal').classList.remove('on'); await loadCameras();
+    closeModal('cameraModal'); await loadCameras();
   }catch(e){a.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
   finally{btn.disabled=false;btn.textContent=t('save');}
 }
-async function delCamera(id){ if(!confirm(LANG==='en'?`Delete camera ${id}?`:`ลบกล้อง ${id}?`))return; await deleteDoc(doc(db,'cctvCameras',id)); await loadCameras(); }
+async function delCamera(id){ if(!confirm(isEN()?`Delete camera ${id}?`:`ลบกล้อง ${id}?`))return; await deleteDoc(doc(db,'cctvCameras',id)); await loadCameras(); }
 
 /* ===== REFERENCE IMAGES (รูปตัวอย่างอุปกรณ์) ===== */
 async function uploadCloudinary(blob){ const fd=new FormData(); fd.append('file',blob); fd.append('upload_preset',CLOUDINARY_CONFIG.uploadPreset); const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`,{method:'POST',body:fd}); if(!r.ok)throw new Error('cloudinary'); const d=await r.json(); return d.secure_url; }
@@ -853,7 +857,7 @@ async function riUpload(code,file){ if(!file)return; const inp=$('ri'+code); con
 async function saveRefImages(){ const a=$('riAlert'); a.innerHTML=''; const btn=$('riSave'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>';
   try{ await setDoc(doc(db,'settings','referenceImages'),{B6:$('riB6').value.trim(),B5:$('riB5').value.trim()},{merge:true});
     a.innerHTML=`<div class="alert" style="background:rgba(14,138,95,.1);color:#0E8A5F;border:1px solid rgba(14,138,95,.25);margin-bottom:10px">${t('ref_saved')}</div>`;
-  }catch(e){ a.innerHTML=`<div class="alert err" style="margin-bottom:10px">${LANG==='en'?'Save failed':'บันทึกไม่สำเร็จ'}: ${esc(e.message)} — ${LANG==='en'?'allow the settings collection in Firestore Rules':'ตรวจ Firestore Rules ให้อนุญาต collection settings'}</div>`; }
+  }catch(e){ a.innerHTML=`<div class="alert err" style="margin-bottom:10px">${isEN()?'Save failed':'บันทึกไม่สำเร็จ'}: ${esc(e.message)} — ${isEN()?'allow the settings collection in Firestore Rules':'ตรวจ Firestore Rules ให้อนุญาต collection settings'}</div>`; }
   finally{ btn.disabled=false; btn.textContent=t('ref_save'); } }
 
 /* ===== QR ===== */
@@ -904,14 +908,13 @@ function printSelected(){
 
 /* ===== TABS & WIRING ===== */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(x=>{ x.classList.toggle('on',x===t); x.setAttribute('aria-selected',String(x===t)); x.tabIndex=x===t?0:-1; });
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
-  t.classList.add('on'); $('page-'+t.dataset.tab).classList.add('on');
+  $('page-'+t.dataset.tab).classList.add('on');
   if(t.dataset.tab==='data') ensureInsCases().catch(()=>{});   // ข้อความ error แสดงใน #clrPreview แล้ว
   if(t.dataset.tab==='qr' && QR_DIRTY){ renderQR(); QR_DIRTY=false; }
   else if(t.dataset.tab==='qr' && QR_RESUME){ const r=QR_RESUME; QR_RESUME=null; requestAnimationFrame(r); }
 });
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('on'));
 $('addStation').onclick=()=>openStation(null);
 $('addUser').onclick=()=>openUser(null);
 $('addCamera').onclick=()=>openCamera(null);
@@ -940,15 +943,19 @@ $('seedLink').onclick=seedAdmin;
 // แสดงลิงก์ "สร้าง admin คนแรก" เฉพาะเมื่อยังไม่มีผู้ใช้ในระบบ
 usersExist().then(has=>{ $('seedRow').style.display=has?'none':''; }).catch(()=>{});
 $('logout').onclick=async()=>{ clearAdminSession(); await wipeLocalData(db); location.reload(); };
-$('langBtn').onclick=toggleLang;
-applyLang();
+i18n.bind();   // ผูกปุ่ม EN/ไทย + แปล markup ครั้งแรก
+// แท็บ: ลูกศรซ้าย/ขวาเลื่อนแท็บ (รูปแบบ tablist มาตรฐาน)
+$('adminTabs').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return;
+  const tabs=[...document.querySelectorAll('#adminTabs .tab')], i=tabs.indexOf(document.activeElement); if(i<0) return;
+  e.preventDefault(); const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length]; n.focus(); n.click();
+});
 
 /* boot — หลังบ้านเข้าถึงได้เฉพาะ role admin และต้องตรวจกับ Firestore ซ้ำทุกครั้ง
  * (ของเดิมตรวจอยู่แล้วแต่ใช้ sessionStorage ตรง ๆ — ตอนนี้ใช้ helper ร่วมกับหน้าอื่น) */
 (function(){
-  if(sessionStorage.getItem('fhs_revoked')){   // รอบก่อนตรวจสิทธิ์ไม่ผ่าน → โชว์เหตุผลบนหน้า login
-    sessionStorage.removeItem('fhs_revoked');
-    $('gateAlert').innerHTML=`<div class="alert warn">${esc(LANG==='en'?'Your session has expired or access was revoked — please sign in again':'เซสชันหมดอายุหรือสิทธิ์ถูกยกเลิก — กรุณาเข้าสู่ระบบใหม่')}</div>`;
+  if(takeRevoked()){   // รอบก่อนตรวจสิทธิ์ไม่ผ่าน → โชว์เหตุผลบนหน้า login
+    $('gateAlert').innerHTML=`<div class="alert warn">${esc(isEN()?'Your session has expired or access was revoked — please sign in again':'เซสชันหมดอายุหรือสิทธิ์ถูกยกเลิก — กรุณาเข้าสู่ระบบใหม่')}</div>`;
     return;
   }
   const s=readAdminSession();
@@ -970,7 +977,7 @@ applyLang();
   })();
   if(s.role==='admin'){
     // เปิดหน้าทันทีด้วยข้อมูลใน cache ของเครื่อง แล้วตรวจสิทธิ์ขนานกัน — ไม่ผ่าน = รีโหลดกลับหน้า login
-    SESSION_OK=check.then(ok=>{ if(!ok){ sessionStorage.setItem('fhs_revoked','1'); location.reload(); } return ok; });
+    SESSION_OK=check.then(ok=>{ if(!ok){ markRevoked(); location.reload(); } return ok; });
     ADMIN=s; bootApp();
   } else {
     check.then(ok=>{ if(ok) bootApp(); });

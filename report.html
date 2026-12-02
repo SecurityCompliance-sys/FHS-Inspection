@@ -40,7 +40,8 @@ body{font-family:"IBM Plex Sans Thai",sans-serif;background:var(--bg);color:var(
 .logo b{font-family:"Bai Jamjuree";font-weight:700;font-size:15px;line-height:1.1}
 .logo span{display:block;font-size:10.5px;color:var(--ice);font-weight:500;letter-spacing:.04em}
 .topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ice)}
-.topbar .right a{color:#fff;cursor:pointer;font-weight:600}
+.topbar .right a,.topbar .right button{color:#fff;cursor:pointer;font-weight:600}
+.topbar .right button{background:none;border:0;font:inherit;color:inherit;cursor:pointer}
 
 .wrap{max-width:920px;margin:0 auto;padding:22px 18px 60px}
 
@@ -161,7 +162,7 @@ body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);
 .topbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 
 .topbar .right{color:var(--muted)}
-.topbar .right a{color:var(--ink)}
+.topbar .right a,.topbar .right button{color:var(--ink)}
 .logo b{font-weight:600}
 .logo span{color:var(--muted);letter-spacing:0;font-size:11.5px}
 .topbar .logo svg>rect:first-child{fill:var(--sky-deep)}
@@ -256,8 +257,8 @@ tr:hover td{background:#F5FAFE}
 .cmp{border-radius:18px}
 .cmp-col .cl{text-transform:none;letter-spacing:0}
 /* tap targets (ทดสอบ 320–430px) + ตารางรายงานเลื่อนในกรอบบนมือถือ */
-.topbar .right a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
-.topbar .right a:hover{background:rgba(20,34,53,.05)}
+.topbar .right a,.topbar .right button{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px}
+.topbar .right a:hover,.topbar .right button:hover{background:rgba(20,34,53,.05)}
 .topbar #langBtn{border:1px solid var(--line)!important;color:var(--ink)!important;min-height:36px}
 #histScope a{display:inline-block;padding:10px 4px;margin:-10px 0}
 .report .sec{overflow-x:auto}
@@ -307,9 +308,9 @@ tr:hover td{background:#F5FAFE}
     </a>
   </nav>
   <div class="right">
-    <a id="langBtn" role="button" tabindex="0" aria-label="Switch language">EN</a>
+    <button type="button" id="langBtn" aria-label="Switch language">EN</button>
     <span id="adminName"></span>
-    <a id="logout" data-i18n="signout">ออก</a>
+    <button type="button" id="logout" data-i18n="signout">ออก</button>
   </div>
 </div>
 
@@ -331,13 +332,12 @@ import { doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } fr
 /* ===== CONFIG — รวมไว้ที่ src/config.js ที่เดียว (อย่าก็อปค่ามาวางซ้ำ) ===== */
 import { FIREBASE_CONFIG, EMAILJS, SITE_RECIPIENTS, isPlaceholder, parseRecipients, PAGES, pageUrl } from './src/config.js';
 import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, shiftOf, prevShift, shiftKeyOf, stationExpectedIn, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
-         clearAdminSession, verifyAdminSession } from './src/shared.js';
+         clearAdminSession, verifyAdminSession, $, markRevoked, takeRevoked } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
 const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นรายงานทันที
 const udb=privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
 registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
-const $=id=>document.getElementById(id);
 
 /* ===== i18n (TH / EN) — ใช้คีย์ fhs_lang ร่วมกับ dashboard / admin ===== */
 const i18n = createI18n(mergeDict({
@@ -483,7 +483,7 @@ function renderReport(){
       const probs=[]; Object.entries(i.checklist||{}).forEach(([k,v])=>{if(v.status==='fail')probs.push(k);});
       (i.missingItems||[]).forEach(m=>probs.push(m.name+TL(' (missing)','(หาย)')));
       html+=`<tr><td class="mono">${esc(i.stationId)}</td><td>${esc(i.site||'')}</td><td>${esc(i.inspectorName||'')}</td><td>${fmtTL(tsDate(i.createdAt))}</td>
-        <td class="tag ${i.result}">${i.result==='needs_repair'?TL('Repair needed','ต้องแก้ไข'):TL('Failed','ไม่ผ่าน')}</td>
+        <td class="tag ${esc(i.result)}">${i.result==='needs_repair'?TL('Repair needed','ต้องแก้ไข'):TL('Failed','ไม่ผ่าน')}</td>
         <td style="font-size:12px">${esc(probs.join(', ')||'-')}</td>
         <td><div class="thumbs">${(i.photos||[]).slice(0,3).map((p,n)=>`<img class="thumb" loading="lazy" src="${esc(thumb(p.url,120))}" data-full="${esc(p.url)}" alt="${TL('evidence photo','รูปหลักฐาน')} ${n+1}">`).join('')||'—'}</div></td></tr>`;
     });
@@ -737,8 +737,7 @@ function notifyAllowed(addr){
   const params=new URLSearchParams(location.search);
   if(params.get('autosend')==='1'){ return runAutoSend(params); }
 
-  if(sessionStorage.getItem('fhs_revoked')){     // รอบก่อนตรวจสิทธิ์ไม่ผ่าน → โชว์เหตุผลบนหน้า login
-    sessionStorage.removeItem('fhs_revoked');
+  if(takeRevoked()){     // รอบก่อนตรวจสิทธิ์ไม่ผ่าน → โชว์เหตุผลบนหน้า login
     const a=$('gateAlert');
     if(a) a.innerHTML='<div class="alert warn">'+esc(t('sess_expired'))+'</div>';
     return;
@@ -748,7 +747,7 @@ function notifyAllowed(addr){
   // ตรวจสิทธิ์ขนานกับการโหลด: ระหว่างรอแสดงได้เฉพาะข้อมูลใน cache ของเครื่องนี้ ข้อมูลใหม่รอผลตรวจ
   SESSION_OK=verifyAdminSession(udb).then(v=>{
     if(v){ ADMIN=v; $('adminName').textContent=ADMIN.name; return true; }
-    sessionStorage.setItem('fhs_revoked','1'); location.reload(); return false;
+    markRevoked(); location.reload(); return false;
   });
   ADMIN=s; boot();
 })();
