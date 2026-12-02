@@ -330,7 +330,7 @@ import { doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } fr
 
 /* ===== CONFIG — รวมไว้ที่ src/config.js ที่เดียว (อย่าก็อปค่ามาวางซ้ำ) ===== */
 import { FIREBASE_CONFIG, EMAILJS, SITE_RECIPIENTS, isPlaceholder, parseRecipients, PAGES, pageUrl } from './src/config.js';
-import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
+import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, shiftOf, prevShift, shiftKeyOf, stationExpectedIn, readAdminSession, writeAdminSession, signIn, ADMIN_ROLES, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
          clearAdminSession, verifyAdminSession } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
@@ -429,6 +429,30 @@ function delta(now,was,inv=false){
   return `<div class="d ${cls}">${arrow} ${d>0?'+':''}${d} ${TL('vs last week','จากสัปดาห์ก่อน')}</div>`;
 }
 
+/** ความครบของการตรวจตามกะในช่วง range: กะกลางวัน/กลางคืน และสถานีที่พลาดมากที่สุด */
+function shiftSection(range){
+  if(!(range?.start instanceof Date) || isNaN(range.start) || isNaN(range.end)) return '';
+  const now=new Date(), shifts=[];
+  let sh=shiftOf(new Date(Math.min(range.end.getTime()-1, now.getTime())));
+  while(sh.start>=range.start){ if(sh.end<=now) shifts.push(sh); sh=prevShift(sh); }
+  const done=new Set(INSPECTIONS.map(i=>i.stationId+'|'+shiftKeyOf(i)));
+  const stat=type=>{ const ks=shifts.filter(x=>x.shift===type);
+    let slots=0, hit=0;
+    for(const k of ks) for(const st of STATIONS){ if(!stationExpectedIn(st,k)) continue; slots++; if(done.has(st.id+'|'+k.key)) hit++; }
+    return {hit,slots,pct:slots?Math.round(hit/slots*100):null}; };   // ยังไม่มีกะที่จบ = แสดง — ไม่ใช่ 100%
+  const d=stat('day'), n=stat('night');
+  const missed=STATIONS.map(st=>{ const due=shifts.filter(k=>stationExpectedIn(st,k)); return {st,due:due.length,miss:due.filter(k=>!done.has(st.id+'|'+k.key)).length}; }).filter(x=>x.miss>0).sort((a,b)=>b.miss-a.miss).slice(0,10);
+  const kpi=(x,icon,label)=>`<div class="kpi ${x.pct==null?'':x.pct>=90?'green':x.pct>=70?'amber':'red'}"><div class="v">${x.pct==null?'—':x.pct+'%'}</div><div class="l">${icon} ${label}</div><div class="d">${x.hit}/${x.slots} ${TL('station-shifts','สถานี×กะ')}</div></div>`;
+  let h=`<div class="sec"><h3>🕐 ${TL('Inspections by shift (2 a day)','การตรวจตามกะ (2 ครั้ง/วัน)')}</h3><div class="kpis">
+    ${kpi(d,'☀️',TL('Day shift','กะกลางวัน'))}${kpi(n,'🌙',TL('Night shift','กะกลางคืน'))}</div>`;
+  if(missed.length){
+    h+=`<table><thead><tr><th>${TL('Station','สถานี')}</th><th>${TL('Site','ไซต์')}</th><th>${TL('Missed shifts','กะที่พลาด')}</th></tr></thead><tbody>`+
+      missed.map(x=>`<tr><td class="mono">${esc(x.st.id)}</td><td>${esc(x.st.site||'')}</td><td>${x.miss}/${x.due}</td></tr>`).join('')+`</tbody></table>`;
+  } else if(d.slots+n.slots>0) h+=`<div class="ok-line">✓ ${TL('Every station was inspected in every shift','ทุกสถานีตรวจครบทุกกะ')}</div>`;
+  else h+=`<div class="hint">${TL('No completed shifts to measure in this period yet','ยังไม่มีกะที่จบในช่วงนี้ให้วัดผล')}</div>`;
+  return h+`</div>`;
+}
+
 function renderReport(){
   const off=parseInt($('period').value);
   const R=compute(off); LAST_REPORT=R;
@@ -448,6 +472,9 @@ function renderReport(){
     <div class="kpi ${R.c.fail?'red':'green'}"><div class="v">${R.c.fail}</div><div class="l">${TL('Failed / repair','ไม่ผ่าน/ต้องแก้')}</div>${delta(R.c.fail,R.p.fail,true)}</div>
     <div class="kpi ${R.c.issues?'red':'green'}"><div class="v">${R.c.issues}</div><div class="l">${TL('Missing equipment','อุปกรณ์หาย')}</div>${delta(R.c.issues,R.p.issues,true)}</div>
   </div></div>`;
+
+  // ตรวจตามกะ (2 ครั้ง/วัน) — นับเฉพาะกะที่จบแล้วในช่วงรายงาน
+  html+=shiftSection(R.cur);
 
   // fail table with photos (E3)
   html+=`<div class="sec"><h3>⚠️ ${TL('Failed / needs-repair items','รายการที่ไม่ผ่าน / ต้องแก้ไข')}</h3>`;

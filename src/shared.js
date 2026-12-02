@@ -105,6 +105,52 @@ export const daysAgo = (d) => (d ? Math.floor((Date.now() - d.getTime()) / 86400
 export const isoDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 /* ---------------------------------------------------------------------------
+ * 4b) กะการตรวจ — ทุกสถานีต้องตรวจ 2 ครั้ง/วัน: กะกลางวัน + กะกลางคืน
+ *   กลางวัน = [RULES.shiftDayStart, RULES.shiftDayEnd)  กลางคืน = นอกนั้น
+ *   กะกลางคืนหลังเที่ยงคืนนับเป็นของ "วันก่อนหน้า" (กะคืนวันที่ 1 = 19:00 วันที่ 1 – 07:00 วันที่ 2)
+ * shiftOf(t)        → { shift:'day'|'night', date:'YYYY-MM-DD', key:'YYYY-MM-DD:day', start, end }
+ * prevShift(s)      → กะก่อนหน้ากะ s
+ * shiftKeyOf(insp)  → กะของผลตรวจ (ใช้ shiftKey ที่ผู้ตรวจเลือก ถ้าไม่มีคำนวณจากเวลาที่บันทึก)
+ * stationShiftStatus(station, now)
+ *   'done'    ตรวจแล้วในกะนี้
+ *   'due'     ยังไม่ตรวจกะนี้ แต่กะก่อนตรวจแล้ว
+ *   'overdue' พลาดกะก่อน (และยังไม่ตรวจกะนี้)
+ *   'never'   ยังไม่เคยตรวจ
+ * -------------------------------------------------------------------------*/
+export function shiftOf(t = new Date()) {
+  const d = new Date(t);
+  const S = RULES.shiftDayStart, E = RULES.shiftDayEnd;
+  const h = d.getHours() + d.getMinutes() / 60;
+  const base = new Date(d); base.setHours(0, 0, 0, 0);
+  let shift = "day";
+  if (h < S || h >= E) { shift = "night"; if (h < S) base.setDate(base.getDate() - 1); }
+  const start = new Date(base); start.setHours(shift === "day" ? S : E, 0, 0, 0);
+  const end = new Date(start); end.setHours(end.getHours() + (shift === "day" ? E - S : 24 - (E - S)));
+  const date = isoDay(base);
+  return { shift, date, key: `${date}:${shift}`, start, end };
+}
+export const prevShift = (s) => shiftOf(new Date(s.start.getTime() - 1));
+export function shiftKeyOf(insp) {
+  if (insp && insp.shiftKey) return insp.shiftKey;
+  const t = tsDate(insp?.createdAt) || tsDate(insp?.serverTimestamp) || (insp?.clientTime ? new Date(insp.clientTime) : null);
+  return t ? shiftOf(t).key : null;
+}
+export function stationShiftStatus(st, now = new Date()) {
+  const cur = shiftOf(now), prev = prevShift(cur);
+  const last = tsDate(st?.lastInspectionAt);
+  // กะของการตรวจครั้งล่าสุด: ใช้ที่ผู้ตรวจเลือก (lastShiftKey) ก่อน ไม่มีค่อยคำนวณจากเวลา
+  const key = st?.lastShiftKey || (last ? shiftOf(last).key : null);
+  if (!key) return "never";
+  if (key === cur.key) return "done";
+  if (key >= prev.key) return "due";      // key เรียงตามเวลาได้ ('YYYY-MM-DD:day' < 'YYYY-MM-DD:night')
+  return "overdue";
+}
+/** สถานีนี้ต้องตรวจในกะ sh หรือไม่ — สถานีที่เพิ่มเข้าระบบหลังกะนั้นจบ ไม่นับว่าพลาด
+ * (สถานีเก่าที่ไม่มี createdAt นับทุกกะ) */
+export const stationExpectedIn = (st, sh) => { const c = tsDate(st?.createdAt); return !c || c < sh.end; };
+export const SHIFT_LABEL = { day: ["Day shift", "กะกลางวัน"], night: ["Night shift", "กะกลางคืน"] };
+
+/* ---------------------------------------------------------------------------
  * 5) haversine — ระยะทางจริงระหว่างพิกัดสองจุด หน่วยเป็นเมตร
  * -------------------------------------------------------------------------*/
 export function haversine(lat1, lng1, lat2, lng2) {
