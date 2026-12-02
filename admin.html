@@ -441,16 +441,17 @@ tr:hover td{background:#F5FAFE}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, serverTimestamp }
+import { doc, getDoc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, collection, getDocs, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ====== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ====== */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, PAGES, pageUrl } from './src/config.js';
 import { esc, cld, thumb, sha256 as sha256Shared, tsDate as tsDateShared, store, toast,
          verifyAdminSession, readAdminSession, writeAdminSession, clearAdminSession,
-         fmt as fmtShared, openDb, cacheFirst, registerServiceWorker } from './src/shared.js';
+         fmt as fmtShared, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData } from './src/shared.js';
 
 const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นข้อมูลทันที
+const udb=privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
 registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
 const $=id=>document.getElementById(id);
 const sha256=(s)=>sha256Shared(s);
@@ -540,6 +541,9 @@ function toggleLang(){ LANG=LANG==='th'?'en':'th'; localStorage.setItem('fhs_lan
 
 let STATIONS=[], USERS=[], CAMERAS=[], INSPECTIONS=[], CASES=[], ADMIN=null, editStationId=null, editUserId=null, editCameraId=null;
 let SESSION_OK=Promise.resolve(true);   // ผลตรวจสิทธิ์กับ Firestore (ดู boot ท้ายไฟล์)
+/* ทุกการเขียน Firestore รอผลตรวจสิทธิ์ก่อน — หน้าเปิดจาก cache ได้ทันที แต่บัญชีที่ถูกถอดสิทธิ์แก้อะไรไม่ได้ */
+const writeGate=fn=>async(...a)=>{ if(!(await SESSION_OK)) throw new Error(LANG==='en'?'Your access could not be verified':'ยืนยันสิทธิ์ไม่สำเร็จ'); return fn(...a); };
+const setDoc=writeGate(fsSetDoc), updateDoc=writeGate(fsUpdateDoc), deleteDoc=writeGate(fsDeleteDoc);
 let smSelectedCams=new Set(); // tracked CCTV selection for the station modal (survives site re-scoping)
 
 /* ===== LOGIN GATE ===== */
@@ -548,7 +552,7 @@ async function gateLogin(){
   if(!id||!pw){a.innerHTML=`<div class="alert err">${t('alert_fillall')}</div>`;return;}
   const btn=$('gBtn');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap=await getDoc(doc(db,'users',id));
+    const snap=await getDoc(doc(udb,'users',id));
     if(!snap.exists())throw new Error(t('err_nouser'));
     const u=snap.data();
     if(u.role!=='admin')throw new Error(t('err_notadmin'));
@@ -559,13 +563,13 @@ async function gateLogin(){
   finally{btn.disabled=false;btn.textContent=t('signin');}
 }
 async function seedAdmin(){
-  const exist=await getDocs(collection(db,'users'));
+  const exist=await getDocs(collection(udb,'users'));
   if(!exist.empty){alert(LANG==='en'?'Users already exist — cannot create the first admin, please log in':'มีผู้ใช้ในระบบแล้ว ไม่สามารถสร้าง admin เริ่มต้นได้ — โปรด login');return;}
   const id=prompt(LANG==='en'?'Admin employee ID (e.g. EMP-1001):':'รหัสพนักงาน admin (เช่น EMP-1001):'); if(!id)return;
   const name=prompt(LANG==='en'?'Name:':'ชื่อ:')||id;
   const pw=prompt(LANG==='en'?'Set password:':'ตั้งรหัสผ่าน:'); if(!pw)return;
   const salt=randSalt();
-  await setDoc(doc(db,'users',id.trim().toUpperCase()),{userId:id.trim().toUpperCase(),name,passwordHash:await sha256(salt+pw),salt,role:'admin',site:'',active:true,failedAttempts:0,lockedUntil:null,createdAt:serverTimestamp()});
+  await setDoc(doc(udb,'users',id.trim().toUpperCase()),{userId:id.trim().toUpperCase(),name,passwordHash:await sha256(salt+pw),salt,role:'admin',site:'',active:true,failedAttempts:0,lockedUntil:null,createdAt:serverTimestamp()});
   alert(LANG==='en'?'Admin created! You can now sign in.':'สร้าง admin สำเร็จ! เข้าสู่ระบบได้เลย');
 }
 function bootApp(){
@@ -581,12 +585,12 @@ function bootApp(){
  * (เดิมดึงทุกการตรวจตั้งแต่เริ่มใช้ระบบทุกครั้งที่เปิดหน้า ยิ่งใช้นานยิ่งช้า) */
 async function loadAll(){
   await Promise.all([
-    cacheFirst([collection(db,'stations'),collection(db,'users'),collection(db,'cctvCameras')], ([st,us,cam])=>{
+    cacheFirst([collection(db,'stations'),collection(db,'cctvCameras')], ([st,cam])=>{
       STATIONS=st.docs.map(d=>({id:d.id,...d.data()})); renderStations(); QR_DIRTY=true;
       if($('page-qr').classList.contains('on')){ renderQR(); QR_DIRTY=false; }
-      USERS=us.docs.map(d=>({id:d.id,...d.data()})); renderUsers();
       CAMERAS=cam.docs.map(d=>({id:d.id,...d.data()})); renderCameras();
     }, SESSION_OK),
+    SESSION_OK.then(ok=>ok&&loadUsers()),        // ผู้ใช้: ไม่ cache ลงเครื่อง และโหลดหลังยืนยันสิทธิ์
     SESSION_OK.then(ok=>ok&&loadRefImages()),
   ]);
 }
@@ -594,15 +598,21 @@ let INS_LOADED=null;
 /** โหลดประวัติการตรวจ+เคสครั้งเดียวเมื่อจำเป็น (แท็บข้อมูล) */
 function ensureInsCases(){
   if(!INS_LOADED){
-    const p=$('clrPreview'); if(p && !p.textContent.trim()) p.textContent=t('loading')||'…';
-    INS_LOADED=loadInsCases().catch(e=>{ INS_LOADED=null; throw e; });
+    const p=$('clrPreview'); if(p && !p.textContent.trim()) p.textContent=t('loading');
+    INS_LOADED=SESSION_OK
+      .then(ok=>{ if(!ok) throw new Error(LANG==='en'?'Your access could not be verified':'ยืนยันสิทธิ์ไม่สำเร็จ'); return loadInsCases(); })
+      .catch(e=>{
+        INS_LOADED=null;
+        if(p) p.innerHTML=`<span style="color:var(--red)">${esc((LANG==='en'?'Could not load inspection data — tap a range again to retry. ':'โหลดข้อมูลการตรวจไม่สำเร็จ — กดเลือกช่วงอีกครั้งเพื่อลองใหม่ ')+(e&&e.message||''))}</span>`;
+        throw e;
+      });
   }
   return INS_LOADED;
 }
 async function loadInsCases(){ const [i,c]=await Promise.all([getDocs(collection(db,'inspections')),getDocs(collection(db,'cases'))]); INSPECTIONS=i.docs.map(d=>({id:d.id,...d.data()})); CASES=c.docs.map(d=>({id:d.id,...d.data()})); }
 async function loadStations(){ const s=await getDocs(collection(db,'stations')); STATIONS=s.docs.map(d=>({id:d.id,...d.data()})); renderStations(); QR_DIRTY=true; if($('page-qr').classList.contains('on')){ renderQR(); QR_DIRTY=false; } }
 let QR_DIRTY=true, QR_JOB=0, QR_RESUME=null;   // QR สร้างเมื่อเปิดแท็บ QR เท่านั้น (500 สถานีเคยทำหน้าค้าง ~5 วินาทีบนมือถือ)
-async function loadUsers(){ const s=await getDocs(collection(db,'users')); USERS=s.docs.map(d=>({id:d.id,...d.data()})); renderUsers(); }
+async function loadUsers(){ const s=await getDocs(collection(udb,'users')); USERS=s.docs.map(d=>({id:d.id,...d.data()})); renderUsers(); }
 async function loadCameras(){ const s=await getDocs(collection(db,'cctvCameras')); CAMERAS=s.docs.map(d=>({id:d.id,...d.data()})); renderCameras(); }
 
 /* ===== RENDER STATIONS ===== */
@@ -761,13 +771,13 @@ async function saveUser(){
   try{
     const base={userId:id,name,role:$('umRole').value,site:$('umSite').value.trim(),active:true};
     if(pw){ const salt=randSalt(); base.salt=salt; base.passwordHash=await sha256(salt+pw); base.failedAttempts=0; base.lockedUntil=null; }
-    if(editUserId) await updateDoc(doc(db,'users',id),base);
-    else await setDoc(doc(db,'users',id),{...base,createdAt:serverTimestamp()});
+    if(editUserId) await updateDoc(doc(udb,'users',id),base);
+    else await setDoc(doc(udb,'users',id),{...base,createdAt:serverTimestamp()});
     $('userModal').classList.remove('on'); await loadUsers();
   }catch(e){a.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
   finally{btn.disabled=false;btn.textContent=t('save');}
 }
-async function delUser(id){ if(id===ADMIN.id){alert(t('del_self'));return;} if(!confirm(LANG==='en'?`Delete user ${id}?`:`ลบผู้ใช้ ${id}?`))return; await deleteDoc(doc(db,'users',id)); await loadUsers(); }
+async function delUser(id){ if(id===ADMIN.id){alert(t('del_self'));return;} if(!confirm(LANG==='en'?`Delete user ${id}?`:`ลบผู้ใช้ ${id}?`))return; await deleteDoc(doc(udb,'users',id)); await loadUsers(); }
 
 /* ===== CAMERAS ===== */
 function renderCameras(){
@@ -878,7 +888,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
   t.classList.add('on'); $('page-'+t.dataset.tab).classList.add('on');
-  if(t.dataset.tab==='data') ensureInsCases().catch(()=>{});
+  if(t.dataset.tab==='data') ensureInsCases().catch(()=>{});   // ข้อความ error แสดงใน #clrPreview แล้ว
   if(t.dataset.tab==='qr' && QR_DIRTY){ renderQR(); QR_DIRTY=false; }
   else if(t.dataset.tab==='qr' && QR_RESUME){ const r=QR_RESUME; QR_RESUME=null; requestAnimationFrame(r); }
 });
@@ -908,18 +918,23 @@ $('riB6').onchange=()=>riPrev('B6'); $('riB5').onchange=()=>riPrev('B5');
 $('gBtn').onclick=gateLogin;
 $('gPw').addEventListener('keydown',e=>{if(e.key==='Enter')gateLogin();});
 $('seedLink').onclick=seedAdmin;
-$('logout').onclick=()=>{ clearAdminSession(); location.reload(); };
+$('logout').onclick=async()=>{ clearAdminSession(); await wipeLocalData(db); location.reload(); };
 $('langBtn').onclick=toggleLang;
 applyLang();
 
 /* boot — หลังบ้านเข้าถึงได้เฉพาะ role admin และต้องตรวจกับ Firestore ซ้ำทุกครั้ง
  * (ของเดิมตรวจอยู่แล้วแต่ใช้ sessionStorage ตรง ๆ — ตอนนี้ใช้ helper ร่วมกับหน้าอื่น) */
 (function(){
+  if(sessionStorage.getItem('fhs_revoked')){   // รอบก่อนตรวจสิทธิ์ไม่ผ่าน → โชว์เหตุผลบนหน้า login
+    sessionStorage.removeItem('fhs_revoked');
+    $('gateAlert').innerHTML=`<div class="alert warn">${esc(LANG==='en'?'Your session has expired or access was revoked — please sign in again':'เซสชันหมดอายุหรือสิทธิ์ถูกยกเลิก — กรุณาเข้าสู่ระบบใหม่')}</div>`;
+    return;
+  }
   const s=readAdminSession();
   if(!s || !s.id) return;
   const check=(async()=>{
     try{
-      const snap=await getDoc(doc(db,'users',s.id));
+      const snap=await getDoc(doc(udb,'users',s.id));
       const u=snap.exists()?snap.data():null;
       if(u && u.role==='admin' && u.active!==false){
         ADMIN={id:s.id,name:u.name||s.id,role:'admin'};
@@ -934,7 +949,7 @@ applyLang();
   })();
   if(s.role==='admin'){
     // เปิดหน้าทันทีด้วยข้อมูลใน cache ของเครื่อง แล้วตรวจสิทธิ์ขนานกัน — ไม่ผ่าน = รีโหลดกลับหน้า login
-    SESSION_OK=check.then(ok=>{ if(!ok) location.reload(); return ok; });
+    SESSION_OK=check.then(ok=>{ if(!ok){ sessionStorage.setItem('fhs_revoked','1'); location.reload(); } return ok; });
     ADMIN=s; bootApp();
   } else {
     check.then(ok=>{ if(ok) bootApp(); });

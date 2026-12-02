@@ -535,7 +535,7 @@ import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, in
  * เดิมค่าตั้งต้นถูกคัดลอกไว้ในทุกหน้า (index/admin/dashboard/report) ทำให้
  * หมุนคีย์หรือแก้ค่าครั้งหนึ่งต้องไล่แก้ 4 ที่ ตอนนี้แก้ที่ src/config.js ที่เดียว */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, EXAMPLE_CAPTIONS, isPlaceholder } from './src/config.js';
-import { esc, cld, thumb, sha256, haversine, toast, store, tsDate, prefersReducedMotion, openDb } from './src/shared.js';
+import { esc, cld, thumb, sha256, haversine, toast, store, tsDate, prefersReducedMotion, openDb, privateDb, wipeLocalData } from './src/shared.js';
 
 const GPS_WARN_METERS = RULES.gpsWarnMeters;        // รัศมีที่ยอมให้บันทึกผล (A5)
 const PRESSURE_MIN = RULES.pressureMin, PRESSURE_MAX = RULES.pressureMax;  // ช่วงแรงดันปกติ (I7)
@@ -546,6 +546,7 @@ const app = initializeApp(FIREBASE_CONFIG);
 // offline (A7): cache ลง IndexedDB ใช้ร่วมกันได้หลายแท็บ งานที่บันทึกตอนออฟไลน์เข้าคิวแล้วส่งเมื่อมีเน็ต
 // (เดิม enableIndexedDbPersistence ล็อกแท็บเดียว — เปิด Dashboard ในแท็บอื่นพร้อมกันจะชนกัน)
 const db = openDb(app);
+const udb = privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
 
 /* ---------- checklist definition (B1–B13) ---------- */
 const CHECKLIST = [
@@ -592,7 +593,7 @@ async function doLogin(){
   if(!id||!pw){ alertBox.innerHTML='<div class="alert err">กรุณากรอกรหัสพนักงานและรหัสผ่าน</div>'; return; }
   const btn=$('btnLogin'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap = await getDoc(doc(db,'users',id));
+    const snap = await getDoc(doc(udb,'users',id));
     if(!snap.exists()){ throw new Error('ไม่พบรหัสพนักงานนี้ในระบบ'); }
     const u = snap.data();
     if(u.active===false){ throw new Error('บัญชีนี้ถูกระงับการใช้งาน'); }
@@ -606,10 +607,10 @@ async function doLogin(){
       const fails = (u.failedAttempts||0)+1;
       const upd = { failedAttempts: fails };
       if(fails >= MAX_LOGIN_FAILS){ upd.lockedUntil = Timestamp.fromMillis(Date.now()+LOCK_MINUTES*60000); upd.failedAttempts=0; }
-      await updateDoc(doc(db,'users',id), upd);
+      await updateDoc(doc(udb,'users',id), upd);
       throw new Error(fails>=MAX_LOGIN_FAILS ? `รหัสผ่านผิดเกินกำหนด บัญชีถูกล็อก ${LOCK_MINUTES} นาที` : `รหัสผ่านไม่ถูกต้อง (เหลือ ${MAX_LOGIN_FAILS-fails} ครั้ง)`);
     }
-    await updateDoc(doc(db,'users',id), { failedAttempts:0, lockedUntil:null });
+    await updateDoc(doc(udb,'users',id), { failedAttempts:0, lockedUntil:null });
     CURRENT_USER = { id, name:u.name||id, role:u.role||'inspector', site:u.site||'' };
     saveUser(CURRENT_USER);
     renderWho();
@@ -629,7 +630,12 @@ function renderWho(){
   $('pfBack').style.display=['admin','viewer'].includes(CURRENT_USER.role)?'flex':'none';
 }
 function afterLogin(){ if(CURRENT_STATION) enterInspection(); else navTo('home'); }
-function logout(){ clearUser(); location.href = location.pathname; }
+async function logout(){
+  clearUser();
+  // เครื่องใช้ร่วมกัน: ล้าง cache ในเครื่อง — แต่ถ้ายังมีผลตรวจที่บันทึกตอนออฟไลน์รอส่ง จะเก็บไว้ก่อน (ไม่งั้นผลตรวจหาย)
+  await wipeLocalData(db);
+  location.href = location.pathname;
+}
 /* login ค้างไว้ 12 ชม. (localStorage) — ไม่หลุดแม้มือถือปิดเบราว์เซอร์ตอนเปิดกล้อง */
 const LOGIN_TTL_MS = 12*3600*1000;
 function saveUser(u){ try{ localStorage.setItem('fhs_user', JSON.stringify({u, exp:Date.now()+LOGIN_TTL_MS})); }catch(e){} try{ sessionStorage.setItem('fhs_user', JSON.stringify(u)); }catch(e){} }

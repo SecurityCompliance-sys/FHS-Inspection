@@ -34,9 +34,10 @@ the page. When adding a page, make sure it is picked up by both scripts (they gl
 
 CI (`.github/workflows/ci.yml`) runs both on every push and PR. Keep it green.
 
-**Service worker = app shell, cache-first.** Every page registers `sw.js` (`registerServiceWorker()`
-in `src/shared.js`; `index.html` has its own). HTML and our own files in `CORE` are served from the
-versioned cache (`const CACHE = "fhs-vN"`) so page switches don't wait for the network; HTML and `src/`
+**Service worker = app shell, cache-first.** The app pages register `sw.js` (`registerServiceWorker()`
+in `src/shared.js` for dashboard/report/admin; `index.html` has its own). HTML and our own files in `CORE` are served from the
+versioned cache (`const CACHE = "fhs-vN"`) so page switches don't wait for the network (same-origin files
+outside `CORE` stay network-first); HTML and `src/`
 always come from the same cache, so a new page never imports an old module. Third-party CDN files
 (versioned URLs) live in a separate `CDN_CACHE` that survives app updates. Firestore/Cloudinary are
 never cached by the SW.
@@ -44,8 +45,8 @@ never cached by the SW.
 After editing **any file listed in `CORE`, run `npm run bump-sw`** — it bumps `CACHE` and rewrites the
 `// core-hash:` line. `check.mjs` fails when the hash doesn't match the CORE files, because a forgotten
 bump would leave users on the old version. Safety net: on each navigation the SW fetches the HTML in
-the background; if it differs from the cached copy it re-downloads all CORE files together (all or
-nothing) for the next visit.
+the background; if it differs from the cached copy it downloads every CORE file and writes them only if
+all downloads succeeded (the Cache API has no transactions, so a failed write can still leave a mix).
 
 ## Shared modules (`src/`)
 
@@ -118,7 +119,12 @@ the BevChain bottle mark on a white tile. All are in the SW `CORE` list.
   through `cacheFirst(queries, apply, SESSION_OK)`: the last copy on the device renders at once, then
   `apply` runs again with server data. Back-office pages verify the admin session **in parallel**; server
   data is only rendered after `SESSION_OK` resolves true, and a failed check sets `fhs_revoked` and
-  reloads to the login gate with a message.
+  reloads to the login gate with a message. `cacheFirst`'s last argument lists the queries that must have
+  cached docs before a cached render (so a half-cached page isn't drawn).
+- **The `users` collection never touches the persistent cache**: every read/write of `users` goes through
+  `privateDb(app)` (a second, memory-only Firestore), because user docs carry `passwordHash` + `salt`.
+  Writes on back-office pages are wrapped so they wait for `SESSION_OK`. Logout calls
+  `wipeLocalData(db)`, which clears the on-device cache unless offline writes are still pending.
 - Admin loads `inspections`/`cases` only when the 🧹 Data tab needs them (`ensureInsCases()`), never on
   page open — those collections grow without bound.
 - Leaflet (dashboard) is injected by `loadLeaflet()`; don't put it back as a `<script defer>` — a classic
@@ -150,7 +156,7 @@ Collections:
   `index.html`).
 - **`cctvCameras`**, **`settings`** (doc `referenceImages` holds admin-managed example photos).
 
-Offline: `enableIndexedDbPersistence` is on. When `navigator.onLine` is false, writes are fired
+Offline: the persistent cache from `openDb(app)` (`src/shared.js`) is on. When `navigator.onLine` is false, writes are fired
 without `await` so Firestore queues and syncs them later (and the submit button doesn't hang).
 
 **Images → Cloudinary** (unsigned `uploadPreset`), not Firebase Storage. **Email → EmailJS**

@@ -13,12 +13,13 @@
  *   เครื่องผู้ใช้จะติดตั้ง SW ใหม่เบื้องหลัง แล้วได้เวอร์ชันใหม่ตั้งแต่การเปิดหน้าครั้งถัดไป
  *   (HTML กับ src มาจาก cache ชุดเดียวกันเสมอ → ไม่มีหน้าใหม่ที่ไป import ไฟล์เก่า)
  * ตาข่ายกันลืม bump: ทุกครั้งที่เปิดหน้า SW จะโหลด HTML จากเน็ตเบื้องหลังมาเทียบ
- *   ถ้าต่างจากที่ cache ไว้ จะดึงไฟล์ของเราใน CORE ใหม่ทั้งชุดพร้อมกัน
+ *   ถ้าต่างจากที่ cache ไว้ จะดาวน์โหลดไฟล์ของเราใน CORE ใหม่ทั้งชุดก่อน แล้วค่อยเขียนลง cache
+ *   (ดาวน์โหลดไม่ครบ = ไม่เขียนเลย; Cache API ไม่มี transaction จึงไม่การันตีระดับการเขียน)
  * ==========================================================================*/
 
-const CACHE = "fhs-v17";
+const CACHE = "fhs-v18";
 const CDN_CACHE = "fhs-cdn-v1";       // URL ของ CDN มีเลขเวอร์ชันในตัว → เก็บข้ามการอัปเดตได้
-// core-hash: f2558163d264 (scripts/check.mjs ตรวจว่าตรงกับไฟล์ใน CORE; แก้ด้วย `npm run bump-sw`)
+// core-hash: c6683ccbcfaa (scripts/check.mjs ตรวจว่าตรงกับไฟล์ใน CORE; แก้ด้วย `npm run bump-sw`)
 
 const CORE = [
   // หน้าเว็บทั้งหมด
@@ -54,6 +55,7 @@ const CORE = [
 const isRemote = (u) => /^https?:/.test(u);
 const SHELL = CORE.filter((u) => !isRemote(u));   // ไฟล์ของเราเอง
 const CDN_CORE = CORE.filter(isRemote);
+const SHELL_URLS = new Set(SHELL.map((u) => new URL(u, self.registration.scope).href));
 
 /* host ที่ต้องต่อเน็ตเสมอ ห้าม cache
  * จับจาก "hostname" เท่านั้น — ถ้าใช้ substring จะไปโดนไฟล์
@@ -183,12 +185,31 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* ---- 3. ไฟล์ของเราเอง (js/css/รูป) → cache-first จากชุดเดียวกับ HTML ---- */
+  /* ---- 3. ไฟล์ของเราเองที่อยู่ใน CORE → cache-first จากชุดเดียวกับ HTML ---- */
+  if (isSameOrigin(url) && SHELL_URLS.has(url.origin + url.pathname)) {
+    event.respondWith(
+      (async () => {
+        const hit = await caches.match(url.origin + url.pathname, { cacheName: CACHE });
+        if (hit) return hit;
+        try {
+          const res = await fetch(req);
+          if (res && res.status === 200 && res.type === "basic") {
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE).then((c) => c.put(url.origin + url.pathname, copy)).catch(() => {}));
+          }
+          return res;
+        } catch {
+          return Response.error();
+        }
+      })()
+    );
+    return;
+  }
+
+  /* ---- 4. ไฟล์ของเราเองอื่น ๆ (นอก CORE) → network-first, cache สำรองตอนออฟไลน์ ---- */
   if (isSameOrigin(url)) {
     event.respondWith(
       (async () => {
-        const hit = await caches.match(req, { cacheName: CACHE });
-        if (hit) return hit;
         try {
           const res = await fetch(req);
           if (res && res.status === 200 && res.type === "basic") {

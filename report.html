@@ -330,11 +330,12 @@ import { doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } fr
 
 /* ===== CONFIG — รวมไว้ที่ src/config.js ที่เดียว (อย่าก็อปค่ามาวางซ้ำ) ===== */
 import { FIREBASE_CONFIG, EMAILJS, SITE_RECIPIENTS, isPlaceholder, parseRecipients, PAGES, pageUrl } from './src/config.js';
-import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, readAdminSession, writeAdminSession, openDb, cacheFirst, registerServiceWorker,
+import { esc, cld, thumb, sha256, tsDate, fmt, fmtD, readAdminSession, writeAdminSession, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData,
          clearAdminSession, verifyAdminSession } from './src/shared.js';
 import { createI18n, mergeDict } from './src/i18n.js';
 
 const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นรายงานทันที
+const udb=privateDb(app);   // collection users (มี passwordHash) — ไม่เก็บลงเครื่อง
 registerServiceWorker();   // cache หน้า/ไฟล์ไว้ในเครื่อง → สลับหน้าไม่ต้องรอเน็ต
 const $=id=>document.getElementById(id);
 
@@ -378,7 +379,7 @@ async function gateLogin(){
   if(!id||!pw){a.innerHTML='<div class="alert err">'+esc(t('err_fill'))+'</div>';return;}
   const btn=$('gBtn');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap=await getDoc(doc(db,'users',id)); if(!snap.exists())throw new Error(t('err_nouser'));
+    const snap=await getDoc(doc(udb,'users',id)); if(!snap.exists())throw new Error(t('err_nouser'));
     const u=snap.data();
     if(!['admin','viewer'].includes(u.role))throw new Error(t('err_noaccess'));
     if(u.active===false)throw new Error(t('err_disabled'));
@@ -401,7 +402,7 @@ async function boot(){
     INSPECTIONS=ins.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(tsDate(b.createdAt)?.getTime()||0)-(tsDate(a.createdAt)?.getTime()||0));
     CASES=cs.docs.map(d=>({id:d.id,...d.data()}));
     renderReport();
-  }, SESSION_OK);
+  }, SESSION_OK, [0,1]);
 }
 
 function inRange(i,r){ const d=tsDate(i.createdAt); return d&&d>=r.start&&d<r.end; }
@@ -592,6 +593,7 @@ async function dispatchEmails(off, jobs, opts){
 }
 
 async function sendEmail(){
+  if(!(await SESSION_OK)) return;   // ส่งอีเมลได้หลังยืนยันสิทธิ์กับ Firestore แล้วเท่านั้น
   const a=$('sendAlert'); a.innerHTML='';
   const btn=$('btnSend');
 
@@ -620,7 +622,7 @@ $('btnSend').onclick=sendEmail;
 $('gBtn').onclick=gateLogin;
 $('gBtn').type='button';
 $('gPw').addEventListener('keydown',e=>{if(e.key==='Enter')gateLogin();});
-$('logout').onclick=()=>{ clearAdminSession(); location.reload(); };
+$('logout').onclick=async()=>{ clearAdminSession(); await wipeLocalData(db); location.reload(); };
 i18n.bind();     // ผูกปุ่ม EN/ไทย + แปล markup ครั้งแรก (data-i18n)
 
 /* ============================================================================
@@ -708,7 +710,7 @@ async function runAutoSend(params){
   const s=readAdminSession();
   if(!s) return;                                // ยังไม่ล็อกอิน → แสดงหน้า gate
   // ตรวจสิทธิ์ขนานกับการโหลด: ระหว่างรอแสดงได้เฉพาะข้อมูลใน cache ของเครื่องนี้ ข้อมูลใหม่รอผลตรวจ
-  SESSION_OK=verifyAdminSession(db).then(v=>{
+  SESSION_OK=verifyAdminSession(udb).then(v=>{
     if(v){ ADMIN=v; $('adminName').textContent=ADMIN.name; return true; }
     sessionStorage.setItem('fhs_revoked','1'); location.reload(); return false;
   });
