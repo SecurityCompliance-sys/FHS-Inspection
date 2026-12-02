@@ -680,7 +680,7 @@ function shiftCompliance(){
   let slots=0, hit=0;
   // นับเฉพาะกะที่สถานีมีอยู่ในระบบแล้ว — สถานีเพิ่มใหม่กลางสัปดาห์ไม่ถูกนับว่าพลาดกะก่อนหน้านั้น
   for(const st of STATIONS) for(const x of shifts){ if(!stationExpectedIn(st,x)) continue; slots++; if(done.has(st.id+'|'+x.key)) hit++; }
-  return { done:hit, slots, pct: slots?Math.round(hit/slots*100):0 };
+  return { done:hit, slots, pct: slots?Math.round(hit/slots*100):null };   // null = ยังไม่มีกะให้วัด (ไม่ใช่ 0%)
 }
 function stationStatus(s){
   const openCase=CASES.some(c=>c.stationId===s.id&&c.status==='investigating');
@@ -701,7 +701,7 @@ function renderDash(){
   const siteCount=[...new Set(STATIONS.map(s=>s.site).filter(Boolean))].length;
   $('statCards').innerHTML=`
     <div class="stat s-navy"><div class="bar"></div><div class="lab">${TL('Total stations','สถานีทั้งหมด')}</div><div class="val">${total}</div><div class="sub">${siteCount} ${TL('sites','ไซต์')}</div></div>
-    <div class="stat ${compliance>=80?'s-green':compliance>=50?'s-amber':'s-red'}"><div class="bar"></div><div class="lab">${TL('Compliance (7 days · 14 shifts)','Compliance (7 วัน · 14 กะ)')}</div><div class="val">${compliance}%</div><div class="sub">${TL('shifts inspected','กะที่ตรวจแล้ว')} ${comp.done}/${comp.slots}</div></div>
+    <div class="stat ${compliance==null?'s-navy':compliance>=80?'s-green':compliance>=50?'s-amber':'s-red'}"><div class="bar"></div><div class="lab">${TL('Compliance (7 days · 14 shifts)','Compliance (7 วัน · 14 กะ)')}</div><div class="val">${compliance==null?'—':compliance+'%'}</div><div class="sub">${TL('shifts inspected','กะที่ตรวจแล้ว')} ${comp.done}/${comp.slots}</div></div>
     <div class="stat ${openCases?'s-red':'s-green'}"><div class="bar"></div><div class="lab">🎥 ${TL('Open loss cases','เคสของหายเปิดอยู่')}</div><div class="val">${openCases}</div><div class="sub">${TL('awaiting CCTV review','รอสอบสวน CCTV')}</div></div>
     <div class="stat ${overdue?'s-amber':'s-green'}"><div class="bar"></div><div class="lab">${TL('Missed last shift or never inspected','พลาดกะก่อน / ยังไม่เคยตรวจ')}</div><div class="val">${overdue}</div><div class="sub">${TL('stations needing attention','สถานีต้องตรวจด่วน')}</div></div>`;
 
