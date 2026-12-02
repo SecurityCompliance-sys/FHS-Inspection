@@ -5,10 +5,11 @@
  * รวมมาไว้ที่เดียวเพื่อให้แก้บั๊กครั้งเดียวมีผลทั้งระบบ
  * ==========================================================================*/
 
-import { doc, getDoc, getDocs, getDocsFromCache, getFirestore, initializeFirestore,
+import { doc, getDoc, getDocs, getDocsFromCache, getFirestore, initializeFirestore, updateDoc, Timestamp,
          persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
          waitForPendingWrites } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { RULES } from "./config.js";
 
 /* ---------------------------------------------------------------------------
  * 1) esc — escape สำหรับ HTML ทั้ง text node และ attribute
@@ -194,38 +195,48 @@ export async function verifyAdminSession(db, fetchUser) {
 }
 
 /* ---------------------------------------------------------------------------
- * 8) ตรวจการล็อกอินผู้ตรวจ (index.html) — SHA-256(salt+password) + lockout
+ * 8) signIn — การล็อกอินของ "ทุกหน้า" (ผู้ตรวจ, Command Center, รายงาน, Admin)
+ *
+ * ตรวจครบในที่เดียว เพื่อไม่ให้หน้าไหนหลุด:
+ *   • บัญชีถูกระงับ (active === false)            → เข้าไม่ได้
+ *   • ล็อกชั่วคราว (lockedUntil ยังไม่หมดเวลา)     → เข้าไม่ได้
+ *   • รหัสผ่าน SHA-256(salt + password) ผิด        → นับ failedAttempts
+ *     ครบ RULES.maxLoginFails ครั้ง → ล็อก RULES.lockMinutes นาที
+ *   • role ไม่อยู่ใน roles ที่หน้านั้นอนุญาต          → เข้าไม่ได้
+ *     (ตรวจหลังรหัสผ่าน — คนที่ไม่รู้รหัสจะไม่รู้ว่าบัญชีมี role อะไร)
+ * udb ต้องเป็น privateDb(app) — เอกสาร users มี passwordHash ห้าม cache ลงเครื่อง
+ * TL(en, th): ตัวแปลข้อความของหน้านั้น (หน้าที่มีแต่ภาษาไทยส่ง (en, th) => th)
+ * คืน { id, name, role, site } หรือโยน Error ที่มีข้อความพร้อมแสดง
  * -------------------------------------------------------------------------*/
-/**
- * @returns {Promise<{ok:true,user:object}|{ok:false,error:string}>}
- */
-export async function verifyInspector(db, id, pw, rules, fetchUser, onFail, onLock) {
-  const load = fetchUser || (async (uid) => {
-    const snap = await getDoc(doc(db, "users", uid));
-    return { exists: snap.exists(), data: snap.exists() ? snap.data() : null };
-  });
-
-  const snap = await load(id);
-  const exists = snap.exists !== undefined ? snap.exists : !!snap.data;
-  if (!exists) return { ok: false, error: "ไม่พบรหัสพนักงานนี้ในระบบ" };
-
-  const u = snap.data ?? snap;
-  if (u.active === false) return { ok: false, error: "บัญชีนี้ถูกระงับการใช้งาน" };
+export async function signIn(udb, id, pw, roles, TL = (en, th) => th) {
+  const ref = doc(udb, "users", id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error(TL("Employee ID not found", "ไม่พบรหัสพนักงานนี้ในระบบ"));
+  const u = snap.data();
+  if (u.active === false) throw new Error(TL("This account is disabled", "บัญชีนี้ถูกระงับการใช้งาน"));
 
   const lockedUntil = tsDate(u.lockedUntil);
   if (lockedUntil && lockedUntil.getTime() > Date.now()) {
     const mins = Math.ceil((lockedUntil.getTime() - Date.now()) / 60000);
-    return { ok: false, error: `บัญชีถูกล็อกชั่วคราว ลองใหม่ใน ${mins} นาที` };
+    throw new Error(TL(`Account temporarily locked — try again in ${mins} min`, `บัญชีถูกล็อกชั่วคราว ลองใหม่ใน ${mins} นาที`));
   }
 
-  const hash = await sha256((u.salt || "") + pw);
-  if (hash !== u.passwordHash) {
-    if (onFail) return onFail(u);                       // หน้านั้นจัดการนับรอบ/ล็อกเอง
-    return { ok: false, error: "รหัสผ่านไม่ถูกต้อง" };
+  if ((await sha256((u.salt || "") + pw)) !== u.passwordHash) {
+    const max = RULES.maxLoginFails, lockMin = RULES.lockMinutes;
+    const fails = (u.failedAttempts || 0) + 1;
+    const locked = fails >= max;
+    await updateDoc(ref, locked
+      ? { failedAttempts: 0, lockedUntil: Timestamp.fromMillis(Date.now() + lockMin * 60000) }
+      : { failedAttempts: fails }).catch(() => {});
+    throw new Error(locked
+      ? TL(`Too many wrong passwords — account locked for ${lockMin} min`, `รหัสผ่านผิดเกินกำหนด บัญชีถูกล็อก ${lockMin} นาที`)
+      : TL(`Wrong password (${max - fails} attempts left)`, `รหัสผ่านไม่ถูกต้อง (เหลือ ${max - fails} ครั้ง)`));
   }
 
-  if (onLock) await onLock(u);
-  return { ok: true, user: { id, name: u.name || id, role: u.role || "inspector", site: u.site || "" } };
+  const role = u.role || "inspector";
+  if (!roles.includes(role)) throw new Error(TL("This account has no access to this page", "บัญชีนี้ไม่มีสิทธิ์เข้าหน้านี้"));
+  if (u.failedAttempts || u.lockedUntil) await updateDoc(ref, { failedAttempts: 0, lockedUntil: null }).catch(() => {});
+  return { id, name: u.name || id, role, site: u.site || "" };
 }
 
 /* ---------------------------------------------------------------------------

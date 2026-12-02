@@ -528,18 +528,18 @@ body.cam-on #fhsToast{top:70px!important;bottom:auto!important}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, increment, Timestamp, getDocs, getDocsFromCache, query, where, orderBy, limit }
+import { doc, getDoc, collection, serverTimestamp, writeBatch, getDocs, getDocsFromCache, query, where, orderBy, limit }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ============== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ==============
  * เดิมค่าตั้งต้นถูกคัดลอกไว้ในทุกหน้า (index/admin/dashboard/report) ทำให้
  * หมุนคีย์หรือแก้ค่าครั้งหนึ่งต้องไล่แก้ 4 ที่ ตอนนี้แก้ที่ src/config.js ที่เดียว */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, EXAMPLE_CAPTIONS, isPlaceholder } from './src/config.js';
-import { esc, cld, thumb, sha256, haversine, toast, store, tsDate, prefersReducedMotion, openDb, privateDb, wipeLocalData } from './src/shared.js';
+import { esc, cld, thumb, haversine, toast, store, tsDate, prefersReducedMotion, openDb, privateDb, wipeLocalData, signIn } from './src/shared.js';
 
 const GPS_WARN_METERS = RULES.gpsWarnMeters;        // รัศมีที่ยอมให้บันทึกผล (A5)
 const PRESSURE_MIN = RULES.pressureMin, PRESSURE_MAX = RULES.pressureMax;  // ช่วงแรงดันปกติ (I7)
-const MAX_LOGIN_FAILS = RULES.maxLoginFails, LOCK_MINUTES = RULES.lockMinutes; // ล็อกเมื่อรหัสผิดติดกัน (I1)
+const INSPECT_ROLES = ['inspector','admin'];   // ผู้มีสิทธิ์ส่งผลตรวจ (viewer = ดูอย่างเดียว)
 /* ==================================================== */
 
 const app = initializeApp(FIREBASE_CONFIG);
@@ -569,6 +569,10 @@ const clState = {};      // checklist statuses
 const eqState = {};      // equipment statuses
 const photos = [];       // {url,label}
 let submitting = false;
+/* id ของผลตรวจ สร้างในเครื่องตอนกดบันทึกครั้งแรก และเก็บลง draft ทันที
+ * ถ้าเน็ตหลุด/แอปถูกปิดกลางทาง แล้วกดบันทึกซ้ำ จะเขียนทับเอกสารเดิม (id เดิม) ไม่เกิดผลตรวจซ้ำ */
+let SUBMIT_ID = null;
+const SUBMIT_WAIT_MS = 10000;   // ออนไลน์แต่เซิร์ฟเวอร์ยังไม่ตอบภายในเวลานี้ → ถือว่าเข้าคิวในเครื่องแล้ว ไม่ให้ปุ่มค้าง
 let gps = {lat:null,lng:null,distance:null,ok:false};
 /* ถ้าผู้ตรวจยืนยันบันทึกจากระยะไกล เก็บเหตุผลไว้ในตัวเอกสารผลตรวจ (A5)
  * → ตรวจสอบย้อนหลังได้ว่าใครบันทึกนอกพื้นที่ เพราะอะไร ไม่ใช่เงียบ ๆ */
@@ -593,25 +597,10 @@ async function doLogin(){
   if(!id||!pw){ alertBox.innerHTML='<div class="alert err">กรุณากรอกรหัสพนักงานและรหัสผ่าน</div>'; return; }
   const btn=$('btnLogin'); btn.disabled=true; btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap = await getDoc(doc(udb,'users',id));
-    if(!snap.exists()){ throw new Error('ไม่พบรหัสพนักงานนี้ในระบบ'); }
-    const u = snap.data();
-    if(u.active===false){ throw new Error('บัญชีนี้ถูกระงับการใช้งาน'); }
-    // lockout check
-    if(u.lockedUntil && u.lockedUntil.toMillis && u.lockedUntil.toMillis() > Date.now()){
-      const mins = Math.ceil((u.lockedUntil.toMillis()-Date.now())/60000);
-      throw new Error(`บัญชีถูกล็อกชั่วคราว ลองใหม่ใน ${mins} นาที`);
-    }
-    const hash = await sha256((u.salt||'')+pw);
-    if(hash !== u.passwordHash){
-      const fails = (u.failedAttempts||0)+1;
-      const upd = { failedAttempts: fails };
-      if(fails >= MAX_LOGIN_FAILS){ upd.lockedUntil = Timestamp.fromMillis(Date.now()+LOCK_MINUTES*60000); upd.failedAttempts=0; }
-      await updateDoc(doc(udb,'users',id), upd);
-      throw new Error(fails>=MAX_LOGIN_FAILS ? `รหัสผ่านผิดเกินกำหนด บัญชีถูกล็อก ${LOCK_MINUTES} นาที` : `รหัสผ่านไม่ถูกต้อง (เหลือ ${MAX_LOGIN_FAILS-fails} ครั้ง)`);
-    }
-    await updateDoc(doc(udb,'users',id), { failedAttempts:0, lockedUntil:null });
-    CURRENT_USER = { id, name:u.name||id, role:u.role||'inspector', site:u.site||'' };
+    // ตรวจครบทุกอย่างใน signIn (src/shared.js): บัญชีถูกระงับ, ล็อกชั่วคราว, รหัสผิดเกินกำหนด, role
+    // viewer เป็นสิทธิ์ดูอย่างเดียว — เข้าหน้าส่งผลตรวจไม่ได้
+    const u = await signIn(udb, id, pw, INSPECT_ROLES);
+    CURRENT_USER = u;
     saveUser(CURRENT_USER);
     renderWho();
     DATA.loaded=false; afterLogin();
@@ -851,11 +840,12 @@ function enterInspection(){
   initSignature();            // ต้องทำหลัง show — ถ้าจอยังซ่อน canvas จะกว้าง 0px และลายเซ็นไม่ถูกบันทึก
   captureGPS();
   const d=loadDraft(s.id);
+  SUBMIT_ID=null;
   if(d && (!d.user || d.user===CURRENT_USER?.id)) restoreDraft(d);
 }
 
 /* ============ DRAFT AUTOSAVE (กันข้อมูลหายตอนเปิดกล้อง) ============ */
-const DRAFT_TTL_MS = 12*3600*1000;
+const DRAFT_TTL_MS = RULES.draftTtlHours*3600*1000;
 const draftKey = sid => 'fhs_draft_'+sid;
 let _draftTimer=null;
 function saveDraft(now){
@@ -864,7 +854,7 @@ function saveDraft(now){
     if(submitting || !$('scrInspect').classList.contains('on')) return;
     const clNotes={}; CHECKLIST.forEach(c=>{ const i=document.querySelector('#note-'+c.code+' input'); if(i&&i.value) clNotes[c.code]=i.value; });
     const cl={}; Object.entries(clState).forEach(([k,v])=>{ if(v?.status) cl[k]=v.status; });
-    const d={ ts:Date.now(), user:CURRENT_USER?.id||null, cl, clNotes, eq:{...eqState},
+    const d={ ts:Date.now(), user:CURRENT_USER?.id||null, submitId:SUBMIT_ID, cl, clNotes, eq:{...eqState},
       pressure:$('pressure')?.value||'', seal:$('sealNo')?.value||'', notes:$('notes')?.value||'', photos:photos.slice() };
     try{ localStorage.setItem(draftKey(CURRENT_STATION.id), JSON.stringify(d)); }catch(e){}
   };
@@ -876,6 +866,7 @@ function loadDraft(sid){
 }
 function clearDraft(sid){ clearTimeout(_draftTimer); try{ localStorage.removeItem(draftKey(sid)); }catch(e){} }
 function restoreDraft(d){
+  if(d.submitId) SUBMIT_ID=d.submitId;   // เคยกดบันทึกแล้วแต่ยังไม่จบ → ใช้ id เดิม
   const has = Object.keys(d.cl||{}).length || Object.keys(d.eq||{}).length || (d.photos||[]).length || d.pressure || d.seal || d.notes;
   if(!has) return;
   Object.entries(d.cl||{}).forEach(([code,v])=>{ const b=document.querySelector(`[data-cl="${code}"][data-v="${v}"]`); if(b) b.click(); });
@@ -1145,7 +1136,19 @@ async function submitInspection(){
       sealNumber: $('sealNo').value.trim(), photos, signatureUrl, result, equipmentSnapshot, missingItems,
       notes: $('notes').value.trim(), createdAt:serverTimestamp()
     };
-    const ref = await addDoc(collection(db,'inspections'), insp);
+    /* บันทึกผลตรวจ + อัปเดตสถานี + เปิดเคส CCTV ใน batch เดียว (สำเร็จพร้อมกันหรือไม่สำเร็จเลย)
+     * เดิม await ทีละขั้น: ตอนออฟไลน์ปุ่มหมุนค้าง (Firestore ตอบเมื่อขึ้นเซิร์ฟเวอร์แล้วเท่านั้น)
+     * และถ้าอัปเดตสถานีล้มเหลว เคสของหายจะไม่ถูกเปิดเลย
+     * id ทุกตัวกำหนดในเครื่อง → กดบันทึกซ้ำหลังเน็ตหลุด = เขียนทับของเดิม ไม่เกิดรายการซ้ำ */
+    if(!SUBMIT_ID){
+      SUBMIT_ID=doc(collection(db,'inspections')).id;
+      // เก็บ id ลง draft ทันที (saveDraft ปกติหยุดทำงานระหว่าง submitting)
+      try{ const k=draftKey(CURRENT_STATION.id); const d=JSON.parse(localStorage.getItem(k)||'null')||{user:CURRENT_USER.id};
+        d.submitId=SUBMIT_ID; d.ts=Date.now(); localStorage.setItem(k,JSON.stringify(d)); }catch(e){}
+    }
+    const insId=SUBMIT_ID;
+    const batch=writeBatch(db);
+    batch.set(doc(db,'inspections',insId), insp);
 
     // update station: lastSeen for present items (D2), status of all items, lastInspection
     const updatedEquipment=(CURRENT_STATION.equipment||[]).map(e=>{
@@ -1153,14 +1156,15 @@ async function submitInspection(){
       if(st==='present'){ o.lastSeenAt=new Date().toISOString(); o.lastSeenBy=CURRENT_USER.name; }
       return o;
     });
-    await updateDoc(doc(db,'stations',CURRENT_STATION.id),{
+    batch.update(doc(db,'stations',CURRENT_STATION.id),{
       equipment:updatedEquipment, lastInspectionAt:serverTimestamp(), lastResult:result
     });
 
-    // auto-create CCTV cases for missing items (bridge to D3/D4)
+    // auto-create CCTV cases for missing items (bridge to D3/D4) — id = ผลตรวจ + อุปกรณ์ (ไม่ซ้ำแม้บันทึกซ้ำ)
     for(const m of missingItems){
       const prev=(CURRENT_STATION.equipment||[]).find(e=>e.id===m.id)||{};
-      await addDoc(collection(db,'cases'),{
+      batch.set(doc(db,'cases',`${insId}_${String(m.id).replace(/\//g,'-')}`),{
+        inspectionId:insId,
         stationId:CURRENT_STATION.id, stationName:CURRENT_STATION.name||'',
         itemId:m.id, itemName:m.name,
         lastSeenAt: prev.lastSeenAt||null, lastSeenBy: prev.lastSeenBy||null,
@@ -1171,16 +1175,24 @@ async function submitInspection(){
       });
     }
 
+    // ออนไลน์: รอเซิร์ฟเวอร์ยืนยัน (สูงสุด SUBMIT_WAIT_MS) — ออฟไลน์/สัญญาณหลุด: เข้าคิวในเครื่อง
+    // (persistent cache เก็บคิวไว้ใน IndexedDB แล้วส่งเองเมื่อกลับมาออนไลน์ แม้ปิดแอปไปก่อน)
+    const commit=batch.commit();
+    let queued=!navigator.onLine;
+    if(!queued) queued=await Promise.race([commit.then(()=>false), new Promise(r=>setTimeout(()=>r(true),SUBMIT_WAIT_MS))]);
+    if(queued) commit.catch(e=>console.error('[submit] queued write rejected',e));
+
     clearDraft(CURRENT_STATION.id);
-    patchAfterSubmit(insp, ref.id, result);
-    renderSuccess(ref.id, result, missingItems);
+    SUBMIT_ID=null;
+    patchAfterSubmit(insp, insId, result);
+    renderSuccess(insId, result, missingItems, queued);
   }catch(e){
     submitting=false; btn.disabled=false; btn.innerHTML='บันทึกผล';
-    alertBox.innerHTML=`<div class="alert err">บันทึกไม่สำเร็จ: ${esc(e.message)} (ข้อมูลจะถูกซิงค์อัตโนมัติเมื่อมีเน็ต)</div>`;
+    alertBox.innerHTML=`<div class="alert err">บันทึกไม่สำเร็จ: ${esc(e.message)} — ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้ (ไม่เกิดรายการซ้ำ)</div>`;
   }
 }
 
-function renderSuccess(id,result,missing){
+function renderSuccess(id,result,missing,queued=false){
   $('successRef').textContent=`เลขอ้างอิง ${id.slice(0,10).toUpperCase()}`;
   const resLabel = result==='pass'?'ผ่าน':result==='needs_repair'?'ต้องแก้ไข / มีของหาย':'ไม่ผ่าน';
   const tagC = result==='pass'?'green':'red';
@@ -1191,6 +1203,9 @@ function renderSuccess(id,result,missing){
     <div class="kv"><span>ผล</span><b><span class="tag ${tagC}">${esc(resLabel)}</span></b></div>`;
   if(missing.length){
     html+=`<div class="alert err" style="margin:12px 0 0;display:block"><b>เปิดเคสสอบสวน CCTV แล้ว ${missing.length} เคส</b><div style="font-weight:400;margin-top:2px">${missing.map(m=>esc(m.name)).join(', ')} · ดูช่วงเวลาและกล้องที่ต้องเปิดได้ใน Dashboard</div></div>`;
+  }
+  if(queued){
+    html+=`<div class="alert warn" style="margin:12px 0 0;display:block"><b>บันทึกไว้ในเครื่องแล้ว</b><div style="font-weight:400;margin-top:2px">ยังไม่มีสัญญาณ — ระบบจะส่งขึ้นอัตโนมัติเมื่อกลับมาออนไลน์ (ห้ามกดออกจากระบบจนกว่าจะส่งเสร็จ)</div></div>`;
   }
   html+=`</div></div>`;
   $('successSummary').innerHTML=html;

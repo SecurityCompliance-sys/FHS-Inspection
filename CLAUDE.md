@@ -68,6 +68,16 @@ Every page imports from these — **do not copy config or helpers back into the 
   scroll-aware mobile floating bar. Keep real links, `aria-current`, the 44px target size, and the
   reduced-motion behavior; these assets are in the Service Worker `CORE` list.
 
+**Sign-in:** every page logs in through `signIn(udb, id, pw, roles, TL)` in `src/shared.js` — it
+checks `active`, the `lockedUntil` lockout, the password (counting `failedAttempts`, locking for
+`RULES.lockMinutes` after `RULES.maxLoginFails`), then the page's role allow-list. Never write a
+page-local login again. Roles: inspector app `['inspector','admin']`, dashboard/report `ADMIN_ROLES`
+(admin + viewer, viewer read-only — dashboard writes reject non-admins), admin page `['admin']`.
+`report.html?autosend=1` requires a verified signed-in session (the CI bot logs in first with
+`FHS_BOT_ID`/`FHS_BOT_PASSWORD`); `notify=` only goes to domains used in `SITE_RECIPIENTS`. The
+first-admin bootstrap (`seedAdmin`) only works while `users` is empty (checked with
+`getCountFromServer`, so no user docs are read).
+
 `verifyAdminSession(db)` re-reads `users/{id}` on every page load and clears the session if the
 account was deactivated or demoted — don't reintroduce a bare `JSON.parse(sessionStorage…)` restore.
 
@@ -156,6 +166,11 @@ Collections:
   `lastSeenAt`/`lastSeenBy`), `cctvCameras`, `lastInspectionAt`, `lastResult`.
 - **`inspections`** — one doc per completed inspection. Carries `gpsOverride` (reason + distance)
   when the inspector recorded a result from outside the geofence.
+- **Submit is one `writeBatch`**: the inspection, the station update and every auto-created case commit
+  together. IDs are generated on the device (`SUBMIT_ID`, saved into the draft before committing; case id
+  = `<inspectionId>_<equipmentId>`), so retrying after a failure or reload overwrites instead of
+  duplicating. Offline (or no server ack within `SUBMIT_WAIT_MS`) the batch stays queued in the
+  persistent cache and the success screen says it was saved on the device.
 - **`cases`** — CCTV investigation cases. **Auto-created** on submit for every equipment item marked
   missing, capturing the `lastSeenAt`→now window and the station's cameras (see the submit handler in
   `index.html`).

@@ -81,18 +81,22 @@ GitHub Actions รัน cron `0 1 * * 1` UTC = **จันทร์ 08:00 น. 
 (GitHub ไม่การันตีตรงนาที — อาจดีเลย์ได้ถึง ~15 นาทีตอนโหลดสูง)
 
 ```
-cron → Playwright เปิด report.html?autosend=1&week=1&notify=<อีเมล>
-     → หน้าเว็บเข้าโหมดอัตโนมัติ (ข้ามหน้า login) โหลด Firestore แล้วยิง EmailJS
+cron → Playwright เปิด report.html แล้วล็อกอินด้วยบัญชีบอท (FHS_BOT_ID / FHS_BOT_PASSWORD)
+     → เปิด report.html?autosend=1&week=1&notify=<อีเมล> ในแท็บเดียวกัน
+     → หน้าเว็บตรวจสิทธิ์บัญชีบอทกับ Firestore ก่อน แล้วโหลดข้อมูลและยิง EmailJS
      → เขียนสถานะลง #autoResult[data-status] = success | partial | failure
      → Playwright อ่านค่านั้นแล้วสรุปใน GitHub Actions Summary + ส่งอีเมลแจ้งผล
 ```
 
 | query param | ค่า | หน้าที่ |
 |---|---|---|
-| `autosend` | `1` | เข้าโหมดอัตโนมัติ (ข้ามหน้า login) |
+| `autosend` | `1` | เข้าโหมดอัตโนมัติ — **ต้องล็อกอินอยู่แล้ว** (ไม่มี session = `failure: not-signed-in`) |
 | `week` | `0` `1` `2` | ช่วงเวลา — 0=สัปดาห์นี้, 1=สัปดาห์ที่แล้ว (ค่าเริ่มต้น), 2=2 สัปดาห์ก่อน |
-| `notify` | email | ส่งสรุปผลการรันไปที่อีเมลนี้ (ทั้งสำเร็จและล้มเหลว) |
+| `notify` | email | ส่งสรุปผลการรันไปที่อีเมลนี้ — เฉพาะโดเมนเดียวกับผู้รับใน `SITE_RECIPIENTS` |
 | `dryrun` | `1` | ไม่ยิง EmailJS จริง — log อย่างเดียว |
+
+**ตั้งค่าครั้งแรก:** สร้างผู้ใช้ role **viewer** สำหรับบอทในหน้า Admin แล้วใส่เป็น GitHub secrets
+`FHS_BOT_ID` และ `FHS_BOT_PASSWORD` (Settings → Secrets and variables → Actions)
 
 **ทดสอบก่อนเสมอ:** Actions → *FHS Weekly Report (auto send)* → **Run workflow**
 → ติ๊ก `dryrun` ก่อนหนึ่งรอบ แล้วค่อยรันจริง
@@ -112,10 +116,14 @@ exit code ของ `scripts/send-weekly.mjs`: `0` = ส่งครบทุก
   รหัสผ่าน, private token — ถ้าต้องใช้ ให้ย้ายไป Cloud Function / server
 - `scripts/check.mjs` จะสแกนหาความลับที่หลุดเป็นด่านสุดท้าย
 - รหัสผ่านผู้ใช้เก็บเป็น `SHA-256(salt + password)` ใน Firestore ไม่เก็บ plaintext
-- ระบบล็อกบัญชีชั่วคราวเมื่อกรอกรหัสผ่านผิดติดกัน (`RULES.maxLoginFails`)
+- ทุกหน้าล็อกอินผ่าน `signIn()` ใน `src/shared.js` ตัวเดียว: บัญชีถูกระงับ, ล็อกชั่วคราวเมื่อรหัสผิดติดกัน
+  (`RULES.maxLoginFails` ครั้ง → `RULES.lockMinutes` นาที) และ role ที่หน้านั้นอนุญาต
+  (หน้าตรวจ: inspector/admin · Dashboard/รายงาน: admin/viewer · Admin: admin) — viewer แก้ข้อมูลไม่ได้
 - session ของ admin ถูกตรวจกับ Firestore ซ้ำทุกครั้งที่เปิดหน้า ถ้าถูกถอดสิทธิ์จะเข้าไม่ได้อีก
-- โหมด `?autosend=1` ไม่มี token ป้องกัน **ผลกระทบร้ายที่สุดคือ "ส่งอีเมลซ้ำ"**
-  ไม่ใช่การอ่านหรือแก้ข้อมูล — ถ้าต้องการเข้มกว่านี้ให้เพิ่ม HMAC token ที่ผูกกับวันที่
+- โหมด `?autosend=1` ต้องล็อกอินด้วยบัญชีจริงก่อน (บอท = viewer) และ `notify` ส่งได้เฉพาะโดเมนองค์กร
+- สร้าง admin คนแรกได้เฉพาะตอนที่ยังไม่มีผู้ใช้เลย (นับด้วย aggregation ไม่อ่านเอกสาร users)
+- ⚠️ ข้อจำกัดของสถาปัตยกรรม: การตรวจสิทธิ์ทั้งหมดอยู่ในเบราว์เซอร์ (custom auth ไม่ใช่ Firebase Auth)
+  ความปลอดภัยจริงจึงขึ้นกับ **Firestore rules** — ถ้า rules เปิดอ่าน/เขียนได้หมด คนที่เรียก API ตรงจะข้ามทุกด่านได้
 
 ### GPS geofence
 

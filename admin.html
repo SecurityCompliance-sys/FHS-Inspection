@@ -285,7 +285,7 @@ tr:hover td{background:#F5FAFE}
     <div class="field"><label data-i18n="f_empid">รหัสพนักงาน</label><input type="text" id="gId" class="mono" style="text-transform:uppercase" placeholder="EMP-1001"></div>
     <div class="field"><label data-i18n="f_pw">รหัสผ่าน</label><input type="password" id="gPw" placeholder="••••••••"></div>
     <button type="button" class="btn btn-primary" style="width:100%" id="gBtn" data-i18n="signin">เข้าสู่ระบบ</button>
-    <p class="hint" style="text-align:center;margin-top:14px"><span data-i18n="gate_nouser">ยังไม่มีผู้ใช้?</span> <a id="seedLink" data-i18n="gate_seed" style="color:var(--navy-2);cursor:pointer;font-weight:600">สร้าง admin คนแรก</a></p>
+    <p class="hint" id="seedRow" style="display:none;text-align:center;margin-top:14px"><span data-i18n="gate_nouser">ยังไม่มีผู้ใช้?</span> <a id="seedLink" data-i18n="gate_seed" style="color:var(--navy-2);cursor:pointer;font-weight:600">สร้าง admin คนแรก</a></p>
   </div>
 </div>
 
@@ -441,13 +441,13 @@ tr:hover td{background:#F5FAFE}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { doc, getDoc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, collection, getDocs, serverTimestamp }
+import { doc, getDoc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, collection, getDocs, getCountFromServer, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ====== CONFIG — รวมไว้ที่ src/config.js ที่เดียว ====== */
 import { FIREBASE_CONFIG, CLOUDINARY_CONFIG, RULES, PAGES, pageUrl } from './src/config.js';
 import { esc, cld, thumb, sha256 as sha256Shared, tsDate as tsDateShared, store, toast,
-         verifyAdminSession, readAdminSession, writeAdminSession, clearAdminSession,
+         verifyAdminSession, readAdminSession, writeAdminSession, clearAdminSession, signIn,
          fmt as fmtShared, openDb, cacheFirst, registerServiceWorker, privateDb, wipeLocalData } from './src/shared.js';
 
 const app=initializeApp(FIREBASE_CONFIG); const db=openDb(app);   // cache ในเครื่อง → เปิดหน้าซ้ำเห็นข้อมูลทันที
@@ -552,25 +552,28 @@ async function gateLogin(){
   if(!id||!pw){a.innerHTML=`<div class="alert err">${t('alert_fillall')}</div>`;return;}
   const btn=$('gBtn');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
-    const snap=await getDoc(doc(udb,'users',id));
-    if(!snap.exists())throw new Error(t('err_nouser'));
-    const u=snap.data();
-    if(u.role!=='admin')throw new Error(t('err_notadmin'));
-    if((await sha256((u.salt||'')+pw))!==u.passwordHash)throw new Error(t('err_wrongpw'));
-    ADMIN={id,name:u.name||id,role:u.role}; sessionStorage.setItem('fhs_admin',JSON.stringify(ADMIN));
+    // signIn: ระงับ/ล็อกชั่วคราว/รหัสผิดเกินกำหนด/role — เหมือนกันทุกหน้า (หน้านี้เฉพาะ admin)
+    const u=await signIn(udb,id,pw,['admin'],(en,th)=>LANG==='en'?en:th);
+    ADMIN={id:u.id,name:u.name,role:u.role}; writeAdminSession(ADMIN);
     bootApp();
   }catch(e){a.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
   finally{btn.disabled=false;btn.textContent=t('signin');}
 }
+/* สร้าง admin คนแรก — ทำได้เฉพาะตอนที่ระบบยังไม่มีผู้ใช้เลย
+ * นับจำนวนด้วย aggregation (getCountFromServer) ไม่อ่านเอกสาร users → ไม่มี passwordHash หลุดมาที่หน้านี้
+ * (เดิมอ่าน users ทั้ง collection จากหน้า login ที่ยังไม่ได้ล็อกอิน) */
+async function usersExist(){ return (await getCountFromServer(collection(udb,'users'))).data().count>0; }
 async function seedAdmin(){
-  const exist=await getDocs(collection(udb,'users'));
-  if(!exist.empty){alert(LANG==='en'?'Users already exist — cannot create the first admin, please log in':'มีผู้ใช้ในระบบแล้ว ไม่สามารถสร้าง admin เริ่มต้นได้ — โปรด login');return;}
+  if(await usersExist()){$('seedRow').style.display='none'; alert(LANG==='en'?'Users already exist — cannot create the first admin, please log in':'มีผู้ใช้ในระบบแล้ว ไม่สามารถสร้าง admin เริ่มต้นได้ — โปรด login');return;}
   const id=prompt(LANG==='en'?'Admin employee ID (e.g. EMP-1001):':'รหัสพนักงาน admin (เช่น EMP-1001):'); if(!id)return;
   const name=prompt(LANG==='en'?'Name:':'ชื่อ:')||id;
-  const pw=prompt(LANG==='en'?'Set password:':'ตั้งรหัสผ่าน:'); if(!pw)return;
+  const pw=prompt(LANG==='en'?'Set password (at least 8 characters):':'ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร):'); if(!pw)return;
+  if(pw.length<8){ alert(LANG==='en'?'Password must be at least 8 characters':'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); return; }
+  if(await usersExist()){ alert(LANG==='en'?'Users already exist — please sign in':'มีผู้ใช้ในระบบแล้ว — โปรดเข้าสู่ระบบ'); return; }
   const salt=randSalt();
   await setDoc(doc(udb,'users',id.trim().toUpperCase()),{userId:id.trim().toUpperCase(),name,passwordHash:await sha256(salt+pw),salt,role:'admin',site:'',active:true,failedAttempts:0,lockedUntil:null,createdAt:serverTimestamp()});
   alert(LANG==='en'?'Admin created! You can now sign in.':'สร้าง admin สำเร็จ! เข้าสู่ระบบได้เลย');
+  $('seedRow').style.display='none';
 }
 function bootApp(){
   $('gate').style.display='none';
@@ -918,6 +921,8 @@ $('riB6').onchange=()=>riPrev('B6'); $('riB5').onchange=()=>riPrev('B5');
 $('gBtn').onclick=gateLogin;
 $('gPw').addEventListener('keydown',e=>{if(e.key==='Enter')gateLogin();});
 $('seedLink').onclick=seedAdmin;
+// แสดงลิงก์ "สร้าง admin คนแรก" เฉพาะเมื่อยังไม่มีผู้ใช้ในระบบ
+usersExist().then(has=>{ $('seedRow').style.display=has?'none':''; }).catch(()=>{});
 $('logout').onclick=async()=>{ clearAdminSession(); await wipeLocalData(db); location.reload(); };
 $('langBtn').onclick=toggleLang;
 applyLang();
