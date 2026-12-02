@@ -164,7 +164,10 @@ Collections:
 - **`users`** — one doc per employee ID. Auth is **custom, not Firebase Auth**:
   `passwordHash = SHA-256(salt + password)`, with brute-force lockout
   (`RULES.maxLoginFails`, `RULES.lockMinutes` via `failedAttempts`/`lockedUntil`). Fields: `role`
-  (`admin` | `inspector` | `viewer`), `site`, `active`. Sessions live in `sessionStorage`.
+  (`admin` | `inspector` | `viewer`), `site`, `active` (set with the "account active" box in Admin;
+  saving a user no longer forces it back to true). Back-office sessions live in `sessionStorage`; the
+  inspector app keeps its session in `localStorage` for `RULES.loginTtlHours` (a camera-triggered reload
+  must not log the inspector out) and re-verifies it with Firestore on every app open.
 - **`stations`** — inspection sites. Hold `gps`, `equipment[]` (each item tracks `status` +
   `lastSeenAt`/`lastSeenBy`), `cctvCameras`, `lastInspectionAt`, `lastResult`.
 - **`inspections`** — one doc per completed inspection. Carries `gpsOverride` (reason + distance)
@@ -199,11 +202,17 @@ across accounts name the variable differently, and `EMAILJS.toEmailVar` picks th
 - **GPS geofence**: `RULES.gpsWarnMeters` (120 m). Submit is blocked outside the radius *unless* the
   inspector types a reason (`RULES.allowGpsOverride`, minimum `gpsOverrideMinReasonChars`), which is
   stored on the inspection as `gpsOverride` so remote sign-offs stay auditable.
-- **Overdue / staleness**: `RULES.overdueDays` (station not inspected = overdue),
-  `RULES.staleCaseDays` (open case left too long), `RULES.historyDays` / `historyMaxRows`.
-- **Shifts**: day = 07:00–19:00 (`RULES.shiftDayStart` / `shiftDayEnd`). Note that the current
-  dashboard schedules by **frequency** (`inspectionFrequencyDays` per station, defaulting to
-  `overdueDays`); the shift constants remain for shift-based reporting.
+- **Schedule = 2 inspections a day, by shift** (business rule confirmed Dec 2026): day shift
+  `RULES.shiftDayStart`–`shiftDayEnd` (07:00–19:00), night shift the rest; a night shift after midnight
+  belongs to the previous date. All shift maths lives in `src/shared.js`: `shiftOf(t)` →
+  `{shift, date, key:'YYYY-MM-DD:day|night', start, end}`, `prevShift`, `shiftKeyOf(inspection)`,
+  `stationShiftStatus(station)` → `done | due | overdue | never` ("overdue" = missed the previous shift
+  and not yet inspected this one). The inspection form has a shift picker (auto-selected by time; picking
+  the other shift records the shift that just ended). Inspections store `shift`, `shiftDate`, `shiftKey`;
+  stations store `lastShiftKey`. Dashboard compliance = station×shift slots covered in the last 14
+  completed shifts; the weekly report shows day/night coverage and the stations that missed shifts.
+  There is no per-station frequency any more (`inspectionFrequencyDays` / `overdueDays` were removed).
+- **Staleness**: `RULES.staleCaseDays` (open case left too long), `RULES.historyDays` / `historyMaxRows`.
 
 ## i18n
 

@@ -419,6 +419,7 @@ tr:hover td{background:#F5FAFE}
       <div class="field"><label data-i18n="f_role">บทบาท</label><select id="umRole"><option value="inspector" data-i18n="role_inspector">Inspector (ตรวจ)</option><option value="admin" data-i18n="role_admin">Admin (ดูแลระบบ)</option><option value="viewer" data-i18n="role_viewer">Viewer (ดูอย่างเดียว)</option></select></div>
       <div class="field"><label data-i18n="f_site">ไซต์</label><input type="text" id="umSite" placeholder="LLKDC" list="siteList"></div>
     </div>
+    <div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="umActive" style="width:20px;height:20px" checked> <span data-i18n="f_active">เปิดใช้งานบัญชี (ยกเลิกติ๊ก = ระงับ เข้าระบบไม่ได้ทุกหน้า)</span></label></div>
     <div class="field" style="margin-bottom:0"><label><span data-i18n="f_pw">รหัสผ่าน</span> <span style="color:var(--red)">*</span></label><input type="text" id="umPw" data-i18n-ph="ph_setpw" placeholder="ตั้งรหัสผ่าน"><p class="hint" id="umPwHint" data-i18n="umpw_hint">เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัส (โหมดแก้ไข)</p></div>
   </div>
   <div class="modal-f"><button type="button" class="btn btn-ghost" data-close data-i18n="cancel">ยกเลิก</button><button type="button" class="btn btn-primary" id="umSave" data-i18n="save">บันทึก</button></div>
@@ -476,7 +477,7 @@ const I18N = {
   danger:'⚠️ <b>Danger Zone</b> — การลบเป็นการลบถาวร กู้คืนไม่ได้ ใช้เฉพาะเมื่อแน่ใจ (เช่น ล้างข้อมูลทดสอบ)',
   from_date:'ตั้งแต่วันที่', to_date:'ถึงวันที่ (รวมทั้งวัน)', last_week:'สัปดาห์ที่แล้ว', this_week:'สัปดาห์นี้', all:'ทั้งหมด',
   clr_cases:'ลบเคส CCTV ในช่วงเดียวกันด้วย', clr_preview_btn:'🔍 ตรวจสอบจำนวนที่จะลบ', clr_del_btn:'🗑 ลบข้อมูลในช่วงนี้',
-  f_stationid:'รหัสสถานี', f_site:'ไซต์', f_stationname:'ชื่อสถานี', f_location:'ตำแหน่ง/จุดติดตั้ง',
+  f_active:'เปิดใช้งานบัญชี (ยกเลิกติ๊ก = ระงับ เข้าระบบไม่ได้ทุกหน้า)', f_stationid:'รหัสสถานี', f_site:'ไซต์', f_stationname:'ชื่อสถานี', f_location:'ตำแหน่ง/จุดติดตั้ง',
   ph_stationname:'สถานีดับเพลิง โซน A', ph_location:'โซน A ใกล้ประตู 3', sm_gps:'📍 ใช้ตำแหน่งปัจจุบัน',
   f_cams:'กล้อง CCTV ที่ครอบคลุม', hint_multi:'กด Ctrl/Cmd ค้างเพื่อเลือกหลายตัว', f_assignee:'ผู้รับผิดชอบ',
   freq_info:'ความถี่การตรวจ: <b>2 ครั้ง/วัน</b> — กะกลางวัน (07:00–19:00) และกะกลางคืน (19:00–07:00) ทุกสถานี',
@@ -508,7 +509,7 @@ const I18N = {
   danger:'⚠️ <b>Danger Zone</b> — deletion is permanent and cannot be undone. Use only when sure (e.g. clearing test data).',
   from_date:'From date', to_date:'To date (inclusive)', last_week:'Last week', this_week:'This week', all:'All',
   clr_cases:'Also delete CCTV cases in the same range', clr_preview_btn:'🔍 Preview count', clr_del_btn:'🗑 Delete this range',
-  f_stationid:'Station ID', f_site:'Site', f_stationname:'Station name', f_location:'Location / mounting point',
+  f_active:'Account active (untick = suspended, cannot sign in anywhere)', f_stationid:'Station ID', f_site:'Site', f_stationname:'Station name', f_location:'Location / mounting point',
   ph_stationname:'Fire station, Zone A', ph_location:'Zone A, near Gate 3', sm_gps:'📍 Use current location',
   f_cams:'Covering CCTV cameras', hint_multi:'Hold Ctrl/Cmd to select multiple', f_assignee:'Assignee',
   freq_info:'Inspection frequency: <b>2×/day</b> — day shift (07:00–19:00) and night shift (19:00–07:00), all stations.',
@@ -774,6 +775,7 @@ function openUser(id){
   $('umId').value=u?u.id:''; $('umId').disabled=!!id;
   $('umName').value=u?.name||''; $('umRole').value=u?.role||'inspector'; $('umSite').value=u?.site||''; $('umPw').value='';
   $('umPwHint').style.display=id?'block':'none';
+  $('umActive').checked=u?u.active!==false:true;
   $('userModal').classList.add('on');
 }
 async function saveUser(){
@@ -783,7 +785,10 @@ async function saveUser(){
   if(!editUserId && USERS.some(u=>u.id===id)){a.innerHTML=`<div class="alert err">${t('err_id_dup')}</div>`;return;}
   const btn=$('umSave');btn.disabled=true;btn.innerHTML='<div class="spinner"></div>';
   try{
-    const base={userId:id,name,role:$('umRole').value,site:$('umSite').value.trim(),active:true};
+    // active มาจากช่องติ๊ก — เดิมบันทึก active:true เสมอ ทำให้บัญชีที่ถูกระงับกลับมาใช้ได้เองเมื่อมีคนแก้ข้อมูล
+    const active=$('umActive').checked;
+    if(!active && id===ADMIN.id){ a.innerHTML=`<div class="alert err">${esc(LANG==='en'?'You cannot suspend your own account':'ระงับบัญชีของตัวเองไม่ได้')}</div>`; return; }
+    const base={userId:id,name,role:$('umRole').value,site:$('umSite').value.trim(),active};
     if(pw){ const salt=randSalt(); base.salt=salt; base.passwordHash=await sha256(salt+pw); base.failedAttempts=0; base.lockedUntil=null; }
     if(editUserId) await updateDoc(doc(udb,'users',id),base);
     else await setDoc(doc(udb,'users',id),{...base,createdAt:serverTimestamp()});

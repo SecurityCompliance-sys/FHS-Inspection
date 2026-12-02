@@ -431,6 +431,7 @@ function delta(now,was,inv=false){
 
 /** ความครบของการตรวจตามกะในช่วง range: กะกลางวัน/กลางคืน และสถานีที่พลาดมากที่สุด */
 function shiftSection(range){
+  if(!(range?.start instanceof Date) || isNaN(range.start) || isNaN(range.end)) return '';
   const now=new Date(), shifts=[];
   let sh=shiftOf(new Date(Math.min(range.end.getTime()-1, now.getTime())));
   while(sh.start>=range.start){ if(sh.end<=now) shifts.push(sh); sh=prevShift(sh); }
