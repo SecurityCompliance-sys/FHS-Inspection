@@ -165,7 +165,7 @@
   }
 
   .fhs-liquid-nav__link {
-    flex: 1 1 0;
+    flex: 1 1 auto; /* size by label so "Dashboard" isn't clipped while shorter labels give up space */
     min-width: 44px;
     min-height: 44px;
     gap: 5px;
@@ -180,7 +180,7 @@
   }
 
   .fhs-liquid-nav__label {
-    max-width: 78px;
+    max-width: 92px;
     font-size: 11.5px;
   }
 
