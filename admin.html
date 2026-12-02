@@ -589,7 +589,7 @@ async function loadAll(){
       STATIONS=st.docs.map(d=>({id:d.id,...d.data()})); renderStations(); QR_DIRTY=true;
       if($('page-qr').classList.contains('on')){ renderQR(); QR_DIRTY=false; }
       CAMERAS=cam.docs.map(d=>({id:d.id,...d.data()})); renderCameras();
-    }, SESSION_OK),
+    }, SESSION_OK, [0,1]),   // ต้องมีทั้งสถานีและกล้องใน cache — ไม่งั้นหน้าแก้สถานีจะเห็นรายการกล้องว่าง
     SESSION_OK.then(ok=>ok&&loadUsers()),        // ผู้ใช้: ไม่ cache ลงเครื่อง และโหลดหลังยืนยันสิทธิ์
     SESSION_OK.then(ok=>ok&&loadRefImages()),
   ]);
