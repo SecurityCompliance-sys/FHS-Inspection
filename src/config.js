@@ -35,9 +35,9 @@ export const CLOUDINARY_CONFIG = {
  * ถ้าเทมเพลตของคุณตั้งชื่อตัวแปรผู้รับว่า {{email}} แทน ให้แก้ toEmailVar ด้านล่าง
  * (โค้ดจะส่งทั้ง to_email และ email ไปพร้อมกัน จึงใช้ได้ทั้งสองแบบ)            */
 export const EMAILJS = {
-  publicKey: "YOUR_EMAILJS_PUBLIC_KEY",
-  serviceId: "YOUR_SERVICE_ID",
-  templateId: "YOUR_TEMPLATE_ID",
+  publicKey: "jlcMr7JQb8exygtzY",
+  serviceId: "service_x1ikhw4",
+  templateId: "template_5jp881p",
   toEmailVar: "to_email",
 };
 
