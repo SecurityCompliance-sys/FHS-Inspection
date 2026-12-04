@@ -50,10 +50,10 @@ export const EMAILJS = {
  * แต่ไฟล์ report.html ที่ deploy จริงใช้ค่าด้านล่างนี้ — ตรวจสอบก่อนใช้จริง
  * แล้วแก้ให้ตรงกับความต้องการของหน่วยงาน                                */
 export const SITE_RECIPIENTS = {
-  LLKDC: "llkdc-manager@bevchain.co.th",
-  NDC: "ndc-manager@bevchain.co.th",
-  Wangnoi: "wangnoi-manager@bevchain.co.th",
-  _all: "egm@bevchain.co.th, security-head@bevchain.co.th",
+  LLKDC: "",
+  NDC: "",
+  Wangnoi: "",
+  _all: "Jakkaphan_boonnarangsri@bevchain.co.th",
 };
 
 /* ---------- 5. ค่าคงที่ทางธุรกิจ (domain rules) ---------- */
