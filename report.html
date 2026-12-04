@@ -481,8 +481,8 @@ function renderReport(){
   if(R.failList.length){
     html+=`<table><thead><tr><th>${TL('Station','สถานี')}</th><th>${TL('Site','ไซต์')}</th><th>${TL('Inspector','ผู้ตรวจ')}</th><th>${TL('Date','วันที่')}</th><th>${TL('Result','ผล')}</th><th>${TL('Issues','ปัญหา')}</th><th>${TL('Photo','รูป')}</th></tr></thead><tbody>`;
     R.failList.forEach(i=>{
-      const probs=[]; Object.entries(i.checklist||{}).forEach(([k,v])=>{if(v.status==='fail')probs.push(k);});
-      (i.missingItems||[]).forEach(m=>probs.push(m.name+TL(' (missing)','(หาย)')));
+      const probs=[]; Object.entries(i.checklist||{}).forEach(([k,v])=>{if(v.status==='fail')probs.push(k+(v.note?': '+v.note:''));});
+      (i.missingItems||[]).forEach(m=>probs.push(m.name+TL(' (missing)','(หาย)'))); (i.equipmentSnapshot||[]).forEach(e=>{if(e.status==='damaged')probs.push(e.name+TL(' (damaged)','(ชำรุด)'));}); if(i.notes)probs.push(TL('Note: ','หมายเหตุ: ')+i.notes);
       html+=`<tr><td class="mono">${esc(i.stationId)}</td><td>${esc(i.site||'')}</td><td>${esc(i.inspectorName||'')}</td><td>${fmtTL(tsDate(i.createdAt))}</td>
         <td class="tag ${esc(i.result)}">${i.result==='needs_repair'?TL('Repair needed','ต้องแก้ไข'):TL('Failed','ไม่ผ่าน')}</td>
         <td style="font-size:12px">${esc(probs.join(', ')||'-')}</td>
