@@ -481,8 +481,7 @@ function renderReport(){
   if(R.failList.length){
     html+=`<table><thead><tr><th>${TL('Station','สถานี')}</th><th>${TL('Site','ไซต์')}</th><th>${TL('Inspector','ผู้ตรวจ')}</th><th>${TL('Date','วันที่')}</th><th>${TL('Result','ผล')}</th><th>${TL('Issues','ปัญหา')}</th><th>${TL('Photo','รูป')}</th></tr></thead><tbody>`;
     R.failList.forEach(i=>{
-      const probs=[]; Object.entries(i.checklist||{}).forEach(([k,v])=>{if(v.status==='fail')probs.push(k+(v.note?': '+v.note:''));});
-      (i.missingItems||[]).forEach(m=>probs.push(m.name+TL(' (missing)','(หาย)'))); (i.equipmentSnapshot||[]).forEach(e=>{if(e.status==='damaged')probs.push(e.name+TL(' (damaged)','(ชำรุด)'));}); if(i.notes)probs.push(TL('Note: ','หมายเหตุ: ')+i.notes);
+      const probs=failIssues(i,false);
       html+=`<tr><td class="mono">${esc(i.stationId)}</td><td>${esc(i.site||'')}</td><td>${esc(i.inspectorName||'')}</td><td>${fmtTL(tsDate(i.createdAt))}</td>
         <td class="tag ${esc(i.result)}">${i.result==='needs_repair'?TL('Repair needed','ต้องแก้ไข'):TL('Failed','ไม่ผ่าน')}</td>
         <td style="font-size:12px">${esc(probs.join(', ')||'-')}</td>
@@ -530,7 +529,7 @@ function renderReport(){
   });
 }
 
-/* ====== build email HTML per site (E4) ====== */
+function failIssues(i,th){ const L=(en,t)=>th?t:TL(en,t); const probs=[]; Object.entries(i.checklist||{}).forEach(([k,v])=>{if(v.status==='fail')probs.push(k+(v.note?': '+v.note:''));}); (i.missingItems||[]).forEach(m=>probs.push(m.name+L(' (missing)','(หาย)'))); (i.equipmentSnapshot||[]).forEach(e=>{if(e.status==='damaged')probs.push(e.name+L(' (damaged)','(ชำรุด)'));}); if(i.notes)probs.push(L('Note: ','หมายเหตุ: ')+i.notes); return probs; } /* ====== build email HTML per site (E4) ====== */
 const LOGO_URL = new URL('bevchain-logo.png', location.href).href;   // อีเมลต้องใช้ URL เต็ม
 function buildEmailHtml(off, site){
   const R=compute(off);
@@ -556,8 +555,8 @@ function buildEmailHtml(off, site){
     </tr></table>`;
   if(fails.length){
     h+=`<div style="font-weight:700;color:${c};margin-bottom:8px">⚠️ รายการที่ไม่ผ่าน</div><table width="100%" style="border-collapse:collapse;font-size:13px;margin-bottom:18px">
-      <tr style="background:#f4f6fa"><th align="left" style="padding:7px">สถานี</th><th align="left" style="padding:7px">ผู้ตรวจ</th><th align="left" style="padding:7px">ผล</th></tr>`;
-    fails.forEach(i=>{h+=`<tr><td style="padding:7px;border-top:1px solid #eee">${esc(i.stationId)}</td><td style="padding:7px;border-top:1px solid #eee">${esc(i.inspectorName||'')}</td><td style="padding:7px;border-top:1px solid #eee;color:${red}">${i.result==='needs_repair'?'ต้องแก้ไข':'ไม่ผ่าน'}</td></tr>`;});
+      <tr style="background:#f4f6fa"><th align="left" style="padding:7px">สถานี</th><th align="left" style="padding:7px">ผู้ตรวจ</th><th align="left" style="padding:7px">ผล</th><th align="left" style="padding:7px">ปัญหา</th></tr>`;
+    fails.forEach(i=>{h+=`<tr><td style="padding:7px;border-top:1px solid #eee">${esc(i.stationId)}</td><td style="padding:7px;border-top:1px solid #eee">${esc(i.inspectorName||'')}</td><td style="padding:7px;border-top:1px solid #eee;color:${red}">${i.result==='needs_repair'?'ต้องแก้ไข':'ไม่ผ่าน'}</td><td style="padding:7px;border-top:1px solid #eee;font-size:12px">${esc(failIssues(i,true).join(', ')||'-')}</td></tr>`;});
     h+=`</table>`;
   } else h+=`<div style="color:${green};font-weight:600;margin-bottom:18px">✓ ทุกสถานีที่ตรวจผ่านหมด</div>`;
   if(uninsp.length) h+=`<div style="background:#fff6ef;border:1px solid #f0c9a8;border-radius:8px;padding:12px;margin-bottom:18px"><b style="color:${amber}">ยังไม่ได้ตรวจ ${uninsp.length} สถานี:</b> ${uninsp.map(s=>esc(s.id)).join(', ')}</div>`;
